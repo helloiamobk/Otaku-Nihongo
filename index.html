@@ -376,7 +376,7 @@
     // 1. MULTI-LANGUAGE PROFILES & EMBEDDED CONFIG
     // =========================================================================
     const PRESET_CLOUD_CONFIG = { targetLang: "ja", gasUrl: "", gasToken: "", langConfigs: {} };
-    const GAS_SCRIPT_SOURCE = "// ============================================================\n// 哈士奇學語言 雙向雲端同步 API（貼到《語言學習紀錄表》Apps Script）\n// 支援日語、英語、韓語、西班牙語、法語、德語等所有目標語言\n// ============================================================\nconst SYNC_TOKEN = ''; // 可選填自訂密碼（例：'my-lang-2026'），留空則不驗證密碼\n\nfunction formatDateCell(val) {\n  if (!val) return '';\n  if (val instanceof Date) {\n    return Utilities.formatDate(val, 'Asia/Taipei', 'yyyy-MM-dd');\n  }\n  const s = String(val).trim();\n  if (/^\\d{4}-\\d{2}-\\d{2}/.test(s)) return s.slice(0, 10);\n  const parsed = new Date(s);\n  if (!isNaN(parsed.getTime())) {\n    return Utilities.formatDate(parsed, 'Asia/Taipei', 'yyyy-MM-dd');\n  }\n  return s.slice(0, 10);\n}\n\nfunction getSrsTierLabel(score) {\n  if (score >= 10) return '已熟記（畢業）';\n  if (score >= 7) return '綠燈（低頻抽查）';\n  if (score >= 4) return '黃燈（中頻複習）';\n  return '紅燈（高頻必考）';\n}\n\nfunction jsonOut(obj) {\n  return ContentService\n    .createTextOutput(JSON.stringify(obj))\n    .setMimeType(ContentService.MimeType.JSON);\n}\n\n// 1. 拉取《語言學習紀錄表》最新題庫與章節 (GET)\nfunction doGet(e) {\n  try {\n    const token = (e && e.parameter && e.parameter.token) ? e.parameter.token : '';\n    if (SYNC_TOKEN && token !== SYNC_TOKEN) {\n      return jsonOut({ ok: false, error: 'Invalid sync token' });\n    }\n    const ss = SpreadsheetApp.getActiveSpreadsheet();\n\n    const readRows = (names, startRow) => {\n      const list = Array.isArray(names) ? names : [names];\n      for (let i = 0; i < list.length; i++) {\n        const sh = ss.getSheetByName(list[i]);\n        if (sh && sh.getLastRow() >= startRow) {\n          return sh.getRange(startRow, 1, sh.getLastRow() - startRow + 1, sh.getLastColumn()).getValues();\n        }\n      }\n      return [];\n    };\n\n    const vocab = readRows(['單字庫', '詞彙庫'], 2)\n      .filter(r => r[1])\n      .map((r, i) => ({\n        id: 'v' + (i + 1),\n        date: formatDateCell(r[0]),\n        jp: String(r[1] || '').trim(),\n        kana: String(r[2] || '').trim(),\n        zh: String(r[3] || '').trim(),\n        pos: String(r[4] || '').trim(),\n        example: String(r[5] || '').trim(),\n        status: String(r[6] || '待複習').trim(),\n        theme: String(r[7] || '').trim()\n      }));\n\n    const grammar = readRows(['語法筆記', '文法筆記'], 2)\n      .filter(r => r[1])\n      .map((r, i) => ({\n        id: 'g' + (i + 1),\n        date: formatDateCell(r[0]),\n        pattern: String(r[1] || '').trim(),\n        structure: String(r[2] || '').trim(),\n        meaning: String(r[3] || '').trim(),\n        example: String(r[4] || '').trim(),\n        status: String(r[5] || '待複習').trim(),\n        theme: String(r[6] || '').trim()\n      }));\n\n    const coreTabs = ['主題課綱總覽', '單字庫', '語法筆記', '弱項與錯題追蹤', '每日測驗紀錄', '教學規範與計分'];\n    const specialTabNames = [\n      '片假名與五十音',\n      '專項強化',\n      '片語與發音',\n      '韓文四十音與發音規則',\n      '動詞變位與發音',\n      '動詞變位與連誦',\n      '格位詞性與變位'\n    ];\n    let detectedSpecialTab = '';\n    for (let i = 0; i < specialTabNames.length; i++) {\n      if (ss.getSheetByName(specialTabNames[i])) { detectedSpecialTab = specialTabNames[i]; break; }\n    }\n    if (!detectedSpecialTab) {\n      const allSheets = ss.getSheets();\n      for (let i = 0; i < allSheets.length; i++) {\n        const sName = allSheets[i].getName();\n        if (coreTabs.indexOf(sName) === -1) { detectedSpecialTab = sName; break; }\n      }\n    }\n    const katakana = readRows(detectedSpecialTab ? [detectedSpecialTab] : specialTabNames, 2)\n      .filter(r => r[3] || r[2])\n      .map((r, i) => ({\n        id: 'k' + (i + 1),\n        date: formatDateCell(r[0]),\n        row: String(r[1] || '').trim(),\n        hira: String(r[2] || '').trim(),\n        kata: String(r[3] || r[2] || '').trim(),\n        romaji: String(r[4] || '').trim(),\n        mnemonic: String(r[5] || '').trim(),\n        loanword: String(r[6] || '').trim(),\n        theme: String(r[7] || '').trim()\n      }));\n\n    const weakPoints = readRows(['弱項與錯題追蹤'], 2)\n      .filter(r => r[3])\n      .map((r, i) => ({\n        id: 'w' + (i + 1),\n        date: formatDateCell(r[0]),\n        source: String(r[1] || '').trim(),\n        category: String(r[2] || '').trim(),\n        content: String(r[3] || '').trim(),\n        score: Number(r[4]) || 0,\n        tier: String(r[5] || '').trim(),\n        status: String(r[6] || '複習中').trim(),\n        theme: String(r[7] || '').trim()\n      }));\n\n    const quizHistory = readRows(['每日測驗紀錄'], 7)\n      .filter(r => r[1])\n      .map(r => ({\n        date: formatDateCell(r[0]),\n        topic: String(r[1] || '').trim(),\n        katakanaUnit: String(r[2] || '').trim(),\n        total: Number(r[3]) || 0,\n        correct: Number(r[4]) || 0,\n        notes: String(r[5] || '').trim(),\n        theme: String(r[6] || '').trim(),\n        cycleStep: String(r[7] || '').trim()\n      }));\n\n    const themes = [];\n    const shThemes = ss.getSheetByName('主題課綱總覽');\n    if (shThemes && shThemes.getLastRow() >= 5) {\n      const tRows = shThemes.getRange(5, 1, shThemes.getLastRow() - 4, Math.min(12, shThemes.getLastColumn())).getValues();\n      for (let i = 0; i < tRows.length; i++) {\n        const code = String(tRows[i][0] || '').trim();\n        if (!code || code === '合計' || code.indexOf('未來多元主題') !== -1) break;\n        if (/^T\\d+/i.test(code)) {\n          themes.push({\n            id: code,\n            name: String(tRows[i][1] || '').trim(),\n            fullLabel: code + '｜' + String(tRows[i][1] || '').trim(),\n            category: String(tRows[i][2] || '').trim(),\n            cycleRule: String(tRows[i][3] || '').trim(),\n            dateRange: String(tRows[i][4] || '').trim(),\n            status: String(tRows[i][5] || '').trim(),\n            focus: String(tRows[i][11] || '').trim()\n          });\n        }\n      }\n    }\n\n    return jsonOut({\n      ok: true,\n      syncedAt: new Date().toISOString(),\n      data: { vocab, grammar, katakana, weakPoints, quizHistory, themes, specialTabName: detectedSpecialTab }\n    });\n  } catch (err) {\n    return jsonOut({ ok: false, error: String(err) });\n  }\n}\n\n// 2. 寫回測驗成績與 SRS 弱項分數 (POST, Content-Type: text/plain)\nfunction doPost(e) {\n  try {\n    const body = JSON.parse(e.postData.contents || '{}');\n    if (SYNC_TOKEN && body.token !== SYNC_TOKEN) {\n      return jsonOut({ ok: false, error: 'Invalid sync token' });\n    }\n    const ss = SpreadsheetApp.getActiveSpreadsheet();\n    const todayStr = Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy-MM-dd HH:mm');\n    // 0. 連動更改或建立「專項強化」分頁名稱\n    if (body.action === 'renameSpecialTab' && body.newTabName) {\n      const cleanName = String(body.newTabName).replace(/[*?:\\/\\\\\\[\\]]/g, '').trim().slice(0, 30);\n      if (!cleanName) return jsonOut({ ok: false, error: '無效的分頁名稱' });\n      const coreTabs = ['主題課綱總覽', '單字庫', '語法筆記', '弱項與錯題追蹤', '每日測驗紀錄', '教學規範與計分'];\n      if (coreTabs.indexOf(cleanName) !== -1) return jsonOut({ ok: false, error: '不可與系統核心分頁同名' });\n      const specialTabNames = ['片假名與五十音', '專項強化', '片語與發音', '韓文四十音與發音規則', '動詞變位與發音', '動詞變位與連誦', '格位詞性與變位'];\n      let targetSh = ss.getSheetByName(cleanName);\n      if (!targetSh) {\n        for (let i = 0; i < specialTabNames.length; i++) {\n          const cand = ss.getSheetByName(specialTabNames[i]);\n          if (cand) { targetSh = cand; break; }\n        }\n      }\n      if (!targetSh) {\n        const allSheets = ss.getSheets();\n        for (let i = 0; i < allSheets.length; i++) {\n          if (coreTabs.indexOf(allSheets[i].getName()) === -1) { targetSh = allSheets[i]; break; }\n        }\n      }\n      if (targetSh) {\n        if (targetSh.getName() !== cleanName) targetSh.setName(cleanName);\n      } else {\n        targetSh = ss.insertSheet(cleanName);\n        targetSh.appendRow(['學習日期', '分類／行別', '對應項／原型', '強化重點', '讀音／拼音', '記憶小訣竅', '高頻範例', '所屬主題']);\n      }\n      return jsonOut({ ok: true, specialTabName: cleanName, renamed: true });\n    }\n\n    let updatedQuizRow = false;\n    let updatedWeakCount = 0;\n\n    // A. 更新「每日測驗紀錄」\n    if (body.session) {\n      const s = body.session;\n      const shQuiz = ss.getSheetByName('每日測驗紀錄');\n      if (shQuiz) {\n        const lastRow = shQuiz.getLastRow();\n        if (lastRow >= 7 && s.sheetTopic) {\n          const vals = shQuiz.getRange(7, 1, lastRow - 6, 6).getValues();\n          for (let i = vals.length - 1; i >= 0; i--) {\n            const rowTopic = String(vals[i][1] || '').trim();\n            if (rowTopic === s.sheetTopic) {\n              const rowNum = 7 + i;\n              const noteText = 'App 完課同步（' + todayStr + '）：得分 ' + s.correct + '/' + s.total + '（' + s.acc + '%，+' + s.xp + ' XP）';\n              shQuiz.getRange(rowNum, 4, 1, 3).setValues([[s.total, s.correct, noteText]]);\n              updatedQuizRow = true;\n              break;\n            }\n          }\n        }\n        if (!updatedQuizRow) {\n          const dateOnly = Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy-MM-dd');\n          shQuiz.appendRow([\n            dateOnly,\n            '[App] ' + (s.title || '自主特訓'),\n            s.katakanaUnit || '多題型混合',\n            s.total,\n            s.correct,\n            'App 完課同步（' + todayStr + '）：得分 ' + s.correct + '/' + s.total + '（' + s.acc + '%，+' + s.xp + ' XP）'\n          ]);\n          updatedQuizRow = true;\n        }\n      }\n    }\n\n    // B. 更新「弱項與錯題追蹤」SRS 分數\n    if (Array.isArray(body.srsUpdates) && body.srsUpdates.length > 0) {\n      const shWeak = ss.getSheetByName('弱項與錯題追蹤');\n      if (shWeak && shWeak.getLastRow() >= 2) {\n        const vals = shWeak.getRange(2, 1, shWeak.getLastRow() - 1, 7).getValues();\n        body.srsUpdates.forEach(u => {\n          for (let i = 0; i < vals.length; i++) {\n            const srcMatch = String(vals[i][1] || '').trim() === String(u.source || '').trim();\n            const contentMatch = String(vals[i][3] || '').trim() === String(u.content || '').trim();\n            if (srcMatch || contentMatch) {\n              const rowNum = 2 + i;\n              const newScore = Math.max(0, Math.min(10, Number(u.newScore)));\n              const tier = getSrsTierLabel(newScore);\n              const status = newScore >= 10 ? '已畢業（App 同步）' : '複習中（App 同步 ' + todayStr + '）';\n              shWeak.getRange(rowNum, 5, 1, 3).setValues([[newScore, tier, status]]);\n              updatedWeakCount++;\n              break;\n            }\n          }\n        });\n      }\n    }\n\n    return jsonOut({\n      ok: true,\n      updatedQuizRow: updatedQuizRow,\n      updatedWeakCount: updatedWeakCount,\n      syncedAt: new Date().toISOString()\n    });\n  } catch (err) {\n    return jsonOut({ ok: false, error: String(err) });\n  }\n}\n";
+    const GAS_SCRIPT_SOURCE = "// ============================================================\n// 哈士奇學語言 雙向雲端同步 API（貼到《語言學習紀錄表》Apps Script）\n// 支援日語、英語、韓語、西班牙語、法語、德語等所有目標語言\n// ============================================================\nconst SYNC_TOKEN = ''; // 可選填自訂密碼（例：'my-lang-2026'），留空則不驗證密碼\n\nfunction formatDateCell(val) {\n  if (!val) return '';\n  if (val instanceof Date) {\n    return Utilities.formatDate(val, 'Asia/Taipei', 'yyyy-MM-dd');\n  }\n  const s = String(val).trim();\n  if (/^\\d{4}-\\d{2}-\\d{2}/.test(s)) return s.slice(0, 10);\n  const parsed = new Date(s);\n  if (!isNaN(parsed.getTime())) {\n    return Utilities.formatDate(parsed, 'Asia/Taipei', 'yyyy-MM-dd');\n  }\n  return s.slice(0, 10);\n}\n\nfunction getSrsTierLabel(score) {\n  if (score >= 10) return '已熟記（畢業）';\n  if (score >= 7) return '綠燈（低頻抽查）';\n  if (score >= 4) return '黃燈（中頻複習）';\n  return '紅燈（高頻必考）';\n}\n\nfunction jsonOut(obj) {\n  return ContentService\n    .createTextOutput(JSON.stringify(obj))\n    .setMimeType(ContentService.MimeType.JSON);\n}\n\n// 1. 拉取《語言學習紀錄表》最新題庫與章節 (GET)\nfunction doGet(e) {\n  try {\n    const token = (e && e.parameter && e.parameter.token) ? e.parameter.token : '';\n    if (SYNC_TOKEN && token !== SYNC_TOKEN) {\n      return jsonOut({ ok: false, error: 'Invalid sync token' });\n    }\n    const ss = SpreadsheetApp.getActiveSpreadsheet();\n\n    const readRows = (names, startRow) => {\n      const list = Array.isArray(names) ? names : [names];\n      for (let i = 0; i < list.length; i++) {\n        const sh = ss.getSheetByName(list[i]);\n        if (sh && sh.getLastRow() >= startRow) {\n          return sh.getRange(startRow, 1, sh.getLastRow() - startRow + 1, sh.getLastColumn()).getValues();\n        }\n      }\n      return [];\n    };\n\n    const vocab = readRows(['單字庫', '詞彙庫'], 2)\n      .filter(r => r[1])\n      .map((r, i) => ({\n        id: 'v' + (i + 1),\n        date: formatDateCell(r[0]),\n        jp: String(r[1] || '').trim(),\n        kana: String(r[2] || '').trim(),\n        zh: String(r[3] || '').trim(),\n        pos: String(r[4] || '').trim(),\n        example: String(r[5] || '').trim(),\n        status: String(r[6] || '待複習').trim(),\n        theme: String(r[7] || '').trim(),\n        note: String(r[8] || '').trim()\n      }));\n\n    const grammar = readRows(['語法筆記', '文法筆記'], 2)\n      .filter(r => r[1])\n      .map((r, i) => ({\n        id: 'g' + (i + 1),\n        date: formatDateCell(r[0]),\n        pattern: String(r[1] || '').trim(),\n        structure: String(r[2] || '').trim(),\n        meaning: String(r[3] || '').trim(),\n        example: String(r[4] || '').trim(),\n        status: String(r[5] || '待複習').trim(),\n        theme: String(r[6] || '').trim(),\n        note: String(r[7] || '').trim()\n      }));\n\n    const coreTabs = ['主題課綱總覽', '單字庫', '語法筆記', '弱項與錯題追蹤', '每日測驗紀錄', '教學規範與計分'];\n    const specialTabNames = [\n      '片假名與五十音',\n      '專項強化',\n      '片語與發音',\n      '韓文四十音與發音規則',\n      '動詞變位與發音',\n      '動詞變位與連誦',\n      '格位詞性與變位'\n    ];\n    let detectedSpecialTab = '';\n    for (let i = 0; i < specialTabNames.length; i++) {\n      if (ss.getSheetByName(specialTabNames[i])) { detectedSpecialTab = specialTabNames[i]; break; }\n    }\n    if (!detectedSpecialTab) {\n      const allSheets = ss.getSheets();\n      for (let i = 0; i < allSheets.length; i++) {\n        const sName = allSheets[i].getName();\n        if (coreTabs.indexOf(sName) === -1) { detectedSpecialTab = sName; break; }\n      }\n    }\n    const katakana = readRows(detectedSpecialTab ? [detectedSpecialTab] : specialTabNames, 2)\n      .filter(r => r[3] || r[2])\n      .map((r, i) => ({\n        id: 'k' + (i + 1),\n        date: formatDateCell(r[0]),\n        row: String(r[1] || '').trim(),\n        hira: String(r[2] || '').trim(),\n        kata: String(r[3] || r[2] || '').trim(),\n        romaji: String(r[4] || '').trim(),\n        mnemonic: String(r[5] || '').trim(),\n        loanword: String(r[6] || '').trim(),\n        theme: String(r[7] || '').trim(),\n        note: String(r[8] || '').trim()\n      }));\n\n    const weakPoints = readRows(['弱項與錯題追蹤'], 2)\n      .filter(r => r[3])\n      .map((r, i) => ({\n        id: 'w' + (i + 1),\n        date: formatDateCell(r[0]),\n        source: String(r[1] || '').trim(),\n        category: String(r[2] || '').trim(),\n        content: String(r[3] || '').trim(),\n        score: Number(r[4]) || 0,\n        tier: String(r[5] || '').trim(),\n        status: String(r[6] || '複習中').trim(),\n        theme: String(r[7] || '').trim(),\n        note: String(r[8] || '').trim()\n      }));\n\n    const quizHistory = readRows(['每日測驗紀錄'], 7)\n      .filter(r => r[1])\n      .map(r => ({\n        date: formatDateCell(r[0]),\n        topic: String(r[1] || '').trim(),\n        katakanaUnit: String(r[2] || '').trim(),\n        total: Number(r[3]) || 0,\n        correct: Number(r[4]) || 0,\n        notes: String(r[5] || '').trim(),\n        theme: String(r[6] || '').trim(),\n        cycleStep: String(r[7] || '').trim()\n      }));\n\n    const themes = [];\n    const shThemes = ss.getSheetByName('主題課綱總覽');\n    if (shThemes && shThemes.getLastRow() >= 5) {\n      const tRows = shThemes.getRange(5, 1, shThemes.getLastRow() - 4, Math.min(12, shThemes.getLastColumn())).getValues();\n      for (let i = 0; i < tRows.length; i++) {\n        const code = String(tRows[i][0] || '').trim();\n        if (!code || code === '合計' || code.indexOf('未來多元主題') !== -1) break;\n        if (/^T\\d+/i.test(code)) {\n          themes.push({\n            id: code,\n            name: String(tRows[i][1] || '').trim(),\n            fullLabel: code + '｜' + String(tRows[i][1] || '').trim(),\n            category: String(tRows[i][2] || '').trim(),\n            cycleRule: String(tRows[i][3] || '').trim(),\n            dateRange: String(tRows[i][4] || '').trim(),\n            status: String(tRows[i][5] || '').trim(),\n            focus: String(tRows[i][11] || '').trim()\n          });\n        }\n      }\n    }\n\n    return jsonOut({\n      ok: true,\n      syncedAt: new Date().toISOString(),\n      data: { vocab, grammar, katakana, weakPoints, quizHistory, themes, specialTabName: detectedSpecialTab }\n    });\n  } catch (err) {\n    return jsonOut({ ok: false, error: String(err) });\n  }\n}\n\n// 2. 寫回測驗成績與 SRS 弱項分數 (POST, Content-Type: text/plain)\nfunction doPost(e) {\n  try {\n    const body = JSON.parse(e.postData.contents || '{}');\n    if (SYNC_TOKEN && body.token !== SYNC_TOKEN) {\n      return jsonOut({ ok: false, error: 'Invalid sync token' });\n    }\n    const ss = SpreadsheetApp.getActiveSpreadsheet();\n    const todayStr = Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy-MM-dd HH:mm');\n    // 0. 連動更改或建立「專項強化」分頁名稱\n    if (body.action === 'renameSpecialTab' && body.newTabName) {\n      const cleanName = String(body.newTabName).replace(/[*?:\\/\\\\\\[\\]]/g, '').trim().slice(0, 30);\n      if (!cleanName) return jsonOut({ ok: false, error: '無效的分頁名稱' });\n      const coreTabs = ['主題課綱總覽', '單字庫', '語法筆記', '弱項與錯題追蹤', '每日測驗紀錄', '教學規範與計分'];\n      if (coreTabs.indexOf(cleanName) !== -1) return jsonOut({ ok: false, error: '不可與系統核心分頁同名' });\n      const specialTabNames = ['片假名與五十音', '專項強化', '片語與發音', '韓文四十音與發音規則', '動詞變位與發音', '動詞變位與連誦', '格位詞性與變位'];\n      let targetSh = ss.getSheetByName(cleanName);\n      if (!targetSh) {\n        for (let i = 0; i < specialTabNames.length; i++) {\n          const cand = ss.getSheetByName(specialTabNames[i]);\n          if (cand) { targetSh = cand; break; }\n        }\n      }\n      if (!targetSh) {\n        const allSheets = ss.getSheets();\n        for (let i = 0; i < allSheets.length; i++) {\n          if (coreTabs.indexOf(allSheets[i].getName()) === -1) { targetSh = allSheets[i]; break; }\n        }\n      }\n      if (targetSh) {\n        if (targetSh.getName() !== cleanName) targetSh.setName(cleanName);\n      } else {\n        targetSh = ss.insertSheet(cleanName);\n        targetSh.appendRow(['學習日期', '分類／行別', '對應項／原型', '強化重點', '讀音／拼音', '記憶小訣竅', '高頻範例', '所屬主題']);\n      }\n      return jsonOut({ ok: true, specialTabName: cleanName, renamed: true });\n    }\n\n    let updatedQuizRow = false;\n    let updatedWeakCount = 0;\n\n    // A. 更新「每日測驗紀錄」\n    if (body.session) {\n      const s = body.session;\n      const shQuiz = ss.getSheetByName('每日測驗紀錄');\n      if (shQuiz) {\n        const lastRow = shQuiz.getLastRow();\n        if (lastRow >= 7 && s.sheetTopic) {\n          const vals = shQuiz.getRange(7, 1, lastRow - 6, 6).getValues();\n          for (let i = vals.length - 1; i >= 0; i--) {\n            const rowTopic = String(vals[i][1] || '').trim();\n            if (rowTopic === s.sheetTopic) {\n              const rowNum = 7 + i;\n              const noteText = 'App 完課同步（' + todayStr + '）：得分 ' + s.correct + '/' + s.total + '（' + s.acc + '%，+' + s.xp + ' XP）';\n              shQuiz.getRange(rowNum, 4, 1, 3).setValues([[s.total, s.correct, noteText]]);\n              updatedQuizRow = true;\n              break;\n            }\n          }\n        }\n        if (!updatedQuizRow) {\n          const dateOnly = Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy-MM-dd');\n          shQuiz.appendRow([\n            dateOnly,\n            '[App] ' + (s.title || '自主特訓'),\n            s.katakanaUnit || '多題型混合',\n            s.total,\n            s.correct,\n            'App 完課同步（' + todayStr + '）：得分 ' + s.correct + '/' + s.total + '（' + s.acc + '%，+' + s.xp + ' XP）'\n          ]);\n          updatedQuizRow = true;\n        }\n      }\n    }\n\n    // B. 更新「弱項與錯題追蹤」SRS 分數\n    if (Array.isArray(body.srsUpdates) && body.srsUpdates.length > 0) {\n      const shWeak = ss.getSheetByName('弱項與錯題追蹤');\n      if (shWeak && shWeak.getLastRow() >= 2) {\n        const vals = shWeak.getRange(2, 1, shWeak.getLastRow() - 1, 7).getValues();\n        body.srsUpdates.forEach(u => {\n          for (let i = 0; i < vals.length; i++) {\n            const srcMatch = String(vals[i][1] || '').trim() === String(u.source || '').trim();\n            const contentMatch = String(vals[i][3] || '').trim() === String(u.content || '').trim();\n            if (srcMatch || contentMatch) {\n              const rowNum = 2 + i;\n              const newScore = Math.max(0, Math.min(10, Number(u.newScore)));\n              const tier = getSrsTierLabel(newScore);\n              const status = newScore >= 10 ? '已畢業（App 同步）' : '複習中（App 同步 ' + todayStr + '）';\n              shWeak.getRange(rowNum, 5, 1, 3).setValues([[newScore, tier, status]]);\n              updatedWeakCount++;\n              break;\n            }\n          }\n        });\n      }\n    }\n\n    return jsonOut({\n      ok: true,\n      updatedQuizRow: updatedQuizRow,\n      updatedWeakCount: updatedWeakCount,\n      syncedAt: new Date().toISOString()\n    });\n  } catch (err) {\n    return jsonOut({ ok: false, error: String(err) });\n  }\n}\n";
     const MASCOT_IMG = "data:image/jpeg;base64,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";
     document.querySelectorAll("img[data-mascot]").forEach(el => { el.src = MASCOT_IMG; });
 
@@ -644,15 +644,17 @@
      A～E 欄表頭：預計編號｜候選主題名稱｜類別標籤｜預計核心情境與詞彙方向｜狀態
      （請依我的興趣方向「${interestsText}」，預先規劃 T01～T10 共 10 個具體且不重複的多元主題，並將 T01 設為進行中）
 
-2. 「單字庫」（A～H 欄，亦供 App「⚡ 單字閃電戰」「🃏 閃卡翻面」「🎧 連播磨耳朵」自動抽題）：
-   學習日期｜${lp.vocabColName}｜${lp.readingLabel}｜中文意思｜詞性/分類｜情境例句（格式：原文（中文翻譯））｜複習狀態｜所屬主題
-   （請務必填寫完整的「${lp.readingLabel}」與「原文（中文翻譯）」情境例句，方便 App 支援讀音隱藏開關、填空題高亮與語音朗讀）
+2. 「單字庫」（A～I 欄，亦供 App「⚡ 單字閃電戰」「🃏 閃卡翻面」「🎧 連播磨耳朵」自動抽題）：
+   學習日期｜${lp.vocabColName}｜${lp.readingLabel}｜中文意思｜詞性/分類｜情境例句（格式：原文（中文翻譯））｜複習狀態｜所屬主題｜補充註解
+   （D 欄「中文意思」只寫簡短純中文意思，禁放音標／例句／評語；額外用法與文化補充統一放 I 欄「補充註解」）
 
-3. 「語法筆記」（A～G 欄）：
-   學習日期｜語法句型｜結構拆解｜意思與語感｜情境例句（格式：原文（中文翻譯））｜複習狀態｜所屬主題
+3. 「語法筆記」（A～H 欄）：
+   學習日期｜語法句型｜結構拆解｜意思與語感｜情境例句（格式：原文（中文翻譯））｜複習狀態｜所屬主題｜補充註解
+   （D 欄「意思與語感」只寫簡短核心中文意思，例：「不負眾望；名副其實」；劇集出處、考點陷阱、使用時機等老師評語一律改放 H 欄「補充註解」）
 
-4. 「${tab4Name}」（A～H 欄，依你勾選的強化方向「${focusesText}」量身客製）：
-   ${tab4Cols}｜所屬主題
+4. 「${tab4Name}」（A～I 欄，依你勾選的強化方向「${focusesText}」量身客製）：
+   ${tab4Cols}｜所屬主題｜補充註解
+   （C 欄請填簡短純中文意思或對應平假名；長篇記憶口訣、發音細節、易錯提醒一律放 F 欄或 I 欄「補充註解」，切勿混進簡短意思）
 
 5. 「每日測驗紀錄」（A～H 欄）：
    - 第 1 列主標題：${lp.flag} 哈士奇學語言｜${lp.name}學習進度指標與每日測驗紀錄
@@ -663,14 +665,22 @@
 6. 「教學規範與計分」（A～C 欄：規範項目｜設定標準｜詳細規則與說明）：
    完整記載：
    - SRS 計分標準（滿分 10 分畢業；初始 3 分、答對 +2、答錯 -1；0–3 紅燈高頻必考、4–6 黃燈中頻複習、7–9 綠燈低頻抽考、10 分已掌握）
-   - 每日 ${dailyCount} 題出題配比（新進度 ${newCount} 題 ＋ 弱項重考 ${weakCount} 題，含選擇／聽力／跟讀／填空／造句，答錯自動進入結尾「錯題再戰」）
+   - 每日 ${dailyCount} 題出題配比（新進度 ${newCount} 題 ＋ 弱項重考 ${weakCount} 題，含選擇／聽力／跟讀／填空／造句／對對碰，答錯自動進入結尾「錯題再戰」）
    - 主題週期總複習（5+1 制：每 5 天圍繞同一個具體多元主題，第 6 天該主題 ${dailyCount} 題總複習，每輪不重複）
    - 待作答暫緩更新原則（前次未作答前不開新進度；App 完課寫回即自動解鎖）
-   - App 連動欄位規範（維持前段 A～G／A～F 順序，最右側統一填「所屬主題」）
+   - App 連動與防破題欄位規範（前段欄位維持純淨出題格式，所有長註解與老師評語一律集中於最右側「補充註解」欄）
 
-7. 「弱項與錯題追蹤」（A～H 欄）：
-   首次錯題日期｜來源｜弱項類別｜考點內容與正確解答｜當前熟練分數｜出題頻率級距｜狀態｜所屬主題
-   （D 欄「考點內容與正確解答」請務必以「關鍵詞或句型（中文意思／正確用法）」格式撰寫，切勿只寫 Day 5 Q10 等代號，讓 App 紅燈特訓可直接轉成清楚考題）
+7. 「弱項與錯題追蹤」（A～I 欄）：
+   首次錯題日期｜來源｜弱項類別｜考點內容與正確解答｜當前熟練分數｜出題頻率級距｜狀態｜所屬主題｜補充註解
+
+【⚠️ 所有語言通用・嚴格防破題與註解分離鐵律（務必全程遵守）】
+為避免 App 自動出題時出現「題目與選項對不起來」「選項劇透外語答案」或「選項變成長篇筆記」，所有語言（日／英／韓／西／法／德）一律強制遵守：
+1. **意思欄與補充註解徹底分離**：所有分頁的「中文意思／意思與語感」只寫 15 字以內的**純中文核心意思**，**嚴禁**塞入音標（如 /.../）、外語例句、或「TOEIC／JLPT 常考陷阱」「美劇常見」「分享心得必用」等老師評語——這些補充解說**一律獨立寫在最右側「補充註解」欄**（App 只在答題後的解析與圖鑑顯示，絕不會拿來當選擇題選項）。
+2. **例句欄一律「原文（中文翻譯）」**：單字庫、語法筆記、專項強化的例句都必須附上完整中文翻譯，讓 App 能直接出成直覺的例句填空與情境選句型題。
+3. **弱項 D 欄「考點內容與正確解答」嚴格規格化**：
+   - 一般單字／句型弱項：只寫「外語詞彙或句型（簡短純中文意思）」（例：virtual（虛擬的）、〜しかない（只好...／別無選擇只能...）），音標、外語例句、解說全放 I 欄「補充註解」。
+   - 易混淆對照弱項：統一寫「A vs. B（A 的簡短意思，B 的簡短意思）」（例：live /laɪv/ vs. live /lɪv/（形容詞「現場的／直播的」，動詞「居住」）），筆順或發音解說放 I 欄「補充註解」。
+   - 嚴禁只寫 Day 5 Q10 代號，也嚴禁把兩個無關單字的發音規則硬塞在同一格。
 
 【3. 設定每日自動更新邏輯（排程）】
 請幫我建立每天早上 [09:00] 執行的條件式排程（若你沒有內建排程，也請記住以下規則讓我每天喚醒你執行）：
@@ -1428,10 +1438,87 @@
     // 6. LANGUAGE-ADAPTIVE MULTI-TYPE QUESTION GENERATOR
     // =========================================================================
     function splitExampleParts(example) {
-      const s = String(example || '');
-      const m = s.match(/^(.*?)[（(](.+)[）)]\s*$/);
-      if (m) return { target: m[1].split('／')[0].trim(), zh: m[2].trim() };
-      return { target: s.split('／')[0].trim(), zh: '' };
+      const s = String(example || '').trim();
+      if (!s) return { target: '', zh: '' };
+      // Match trailing parenthesized Chinese translation: "English/JP sentence（中文翻譯）"
+      const m = s.match(/^(.*?)\s*[（(]([^）)]*[\u4E00-\u9FFF][^）)]*)[）)]\s*$/);
+      if (m) return { target: m[1].trim(), zh: m[2].trim() };
+      // Match "sentence｜中文翻譯" or "sentence／中文翻譯" when right side is Chinese
+      const sepMatch = s.match(/^(.*?)\s*[｜|／]\s*([\u4E00-\u9FFF「『（(].*)$/);
+      if (sepMatch) return { target: sepMatch[1].trim(), zh: sepMatch[2].trim() };
+      return { target: s, zh: '' };
+    }
+
+    function stripIpaText(text) {
+      return String(text || '')
+        .replace(/\s*\/[^\/\s]{1,32}\//g, '')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
+    }
+
+    function isMetaCommentary(text) {
+      const s = String(text || '').trim();
+      if (!s) return true;
+      if (/[「『]/.test(s)) return false;
+      return /^(兩者|這兩|字面相近|口說與|常考陷阱|注意|美劇日常|社群與|英澳與|藝術界)/.test(s)
+        && /(常考陷阱|完全不同|幾乎不唸|不可接|開場梗|發音同|字尾|重音在前)/.test(s);
+    }
+
+    function cleanGlossOption(raw, forbiddenTerm = '') {
+      let s = stripIpaText(raw);
+      if (!s) return '';
+      // Prefer explicit quoted meaning when wrapped in teacher commentary
+      const leadQuote = s.match(/^[「『]([^」』]{2,36})[」』]/);
+      if (leadQuote) {
+        s = leadQuote[1].trim();
+      } else {
+        const biaoQuote = s.match(/(?:表|意指|意思是|即)[「『]([^」』]{2,40})[」』]/);
+        if (biaoQuote) {
+          s = biaoQuote[1].trim();
+        } else {
+          // Strip trailing commentary fluff ("，分享看團心得必用", "，口說與 TOEIC 常考陷阱")
+          const segs = s.split(/[，,；;。]/).map(x => x.trim()).filter(Boolean);
+          if (segs.length > 1) {
+            const kept = [];
+            for (let i = 0; i < segs.length; i++) {
+              if (i > 0 && /^(分享|用來|形容|談|深度討論|口說與|TOEIC|美劇|社群與|語氣|注意|常見|適合|超實用|非常精準|必用)/.test(segs[i])) break;
+              kept.push(segs[i]);
+            }
+            if (kept.length > 0) s = kept.join('，');
+          }
+        }
+      }
+      // Mask forbidden foreign term tokens so options never leak the exact prompt keyword
+      if (forbiddenTerm) {
+        const tokens = String(forbiddenTerm)
+          .replace(/[（(][^）)]*[）)]/g, '')
+          .split(/[\/／|｜\s]+|vs\.?/i)
+          .map(t => t.replace(/^[〜~]+|[〜~]+$/g, '').trim())
+          .filter(t => t.length >= 3 && /[A-Za-zぁ-んァ-ヶ가-힣]/.test(t) && !/^(the|and|for|you|adj|adv|ing|not|any|more)$/i.test(t));
+        tokens.forEach(tok => {
+          const esc = tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          s = s.replace(new RegExp(`\\b${esc}\\b`, 'gi'), '＿＿');
+        });
+      }
+      return s.trim();
+    }
+
+    function tryBlankTermInSentence(sentence, term) {
+      const target = String(sentence || '').trim();
+      if (!target || !term) return null;
+      const candidates = String(term)
+        .replace(/[（(][^）)]*[）)]/g, '')
+        .split(/[\/／|｜]|vs\.?/i)
+        .map(t => t.replace(/^[〜~]+|[〜~]+$/g, '').replace(/\s*\+\s*(V-ing|V|N|adj\.?|adv\.?|sb\.?|sth\.?).*/i, '').trim())
+        .filter(t => t.length >= 2 && !/\.\.\.|…/.test(t));
+      for (const c of candidates) {
+        const esc = c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const re = /[A-Za-z]/.test(c) ? new RegExp(`\\b${esc}\\b`, 'i') : new RegExp(esc, 'i');
+        if (re.test(target)) {
+          return target.replace(re, '____');
+        }
+      }
+      return null;
     }
 
     function makeVocabMcq(v) {
@@ -1442,7 +1529,7 @@
         prompt: `「${v.jp}」是什麼意思？`,
         subPrompt: v.kana && v.kana !== v.jp ? `${lp.readingLabel}：${v.kana}${v.pos ? '｜' + v.pos : ''}` : v.pos,
         audioText: v.jp.split('/')[0].trim(), options: shuffle([v.zh, ...distractors]),
-        answer: v.zh, explain: `例句：${v.example}`
+        answer: v.zh, explain: `例句：${v.example}${v.note ? '｜註解：' + v.note : ''}`
       };
     }
 
@@ -1489,13 +1576,57 @@
 
     function makeGrammarMcq(g) {
       const lp = getLangProfile();
-      const distractors = shuffle(APP_DATA.grammar.filter(x => x.pattern !== g.pattern)).slice(0, 3).map(x => x.meaning);
       const exParts = splitExampleParts(g.example);
+      const otherPatterns = shuffle(
+        (APP_DATA.grammar || [])
+          .filter(x => x.pattern && x.pattern !== g.pattern)
+          .map(x => x.pattern)
+      ).slice(0, 3);
+
+      // Mode A (Context-first): Use real example sentence -> choose matching grammar pattern!
+      // Eliminates verbose teacher-commentary options and leaked structure hints.
+      if (exParts.zh && otherPatterns.length >= 3) {
+        const blanked = tryBlankTermInSentence(exParts.target, g.pattern);
+        if (blanked) {
+          return {
+            id: 'gm_' + Math.random().toString(36).slice(2, 7), type: 'mcq', badge: `${lp.shortName}語法應用`,
+            prompt: `「${blanked}」空格最適合填入哪個句型？`,
+            subPrompt: `中文：${exParts.zh}`,
+            audioText: '',
+            options: shuffle([g.pattern, ...otherPatterns]),
+            answer: g.pattern,
+            explain: `${g.pattern}｜${g.meaning}${g.note ? '｜註解：' + g.note : ''}｜例句：${g.example}`
+          };
+        }
+        return {
+          id: 'gm_' + Math.random().toString(36).slice(2, 7), type: 'mcq', badge: `${lp.shortName}語法應用`,
+          prompt: `想表達「${exParts.zh}」，最適合使用哪個句型？`,
+          subPrompt: '根據語氣與情境選出最道地的句型',
+          audioText: '',
+          options: shuffle([g.pattern, ...otherPatterns]),
+          answer: g.pattern,
+          explain: `${g.pattern}｜${g.meaning}${g.note ? '｜註解：' + g.note : ''}｜例句：${g.example}`
+        };
+      }
+
+      // Mode B (Fallback): Clean, concise meaning MCQ without leaking structure translations
+      const rawAns = isMetaCommentary(g.meaning) && g.structure ? g.structure : g.meaning;
+      const cleanAns = cleanGlossOption(rawAns, g.pattern) || g.meaning;
+      const distractors = shuffle(
+        (APP_DATA.grammar || [])
+          .filter(x => x.pattern !== g.pattern && !isMetaCommentary(x.meaning))
+          .map(x => cleanGlossOption(x.meaning, x.pattern))
+          .filter(m => m && m !== cleanAns)
+      ).slice(0, 3);
+      const safeSub = (g.structure && !/[（(][^）)]*[\u4E00-\u9FFF]/.test(g.structure) && rawAns !== g.structure)
+        ? `結構：${g.structure}`
+        : '';
       return {
         id: 'gm_' + Math.random().toString(36).slice(2, 7), type: 'mcq', badge: `${lp.shortName}語法選擇`,
-        prompt: `句型「${g.pattern}」最核心的用法／語感是？`, subPrompt: `結構：${g.structure}`,
+        prompt: `句型「${g.pattern}」最核心的意思或語感是？`, subPrompt: safeSub,
         audioText: exParts.target || g.pattern,
-        options: shuffle([g.meaning, ...distractors]), answer: g.meaning, explain: `例句：${g.example}`
+        options: shuffle([cleanAns, ...distractors]), answer: cleanAns,
+        explain: `${g.meaning}${g.example ? '｜例句：' + g.example : ''}`
       };
     }
 
@@ -1614,14 +1745,51 @@
           explain: `記憶訣竅：${k.mnemonic}｜例句：${k.loanword}`
         };
       }
-      // English / generic phrase & pronunciation drill
-      const distractors = shuffle(APP_DATA.katakana.filter(x => x.kata !== k.kata)).slice(0, 3).map(x => x.mnemonic || x.hira);
-      const ans = k.mnemonic || k.hira;
+      // English / generic phrase & pronunciation drill: Context-first so options are short expressions, never long leaking teacher notes
+      const exParts = splitExampleParts(k.loanword);
+      const otherKatas = shuffle(
+        (APP_DATA.katakana || [])
+          .filter(x => x.kata && x.kata !== k.kata)
+          .map(x => x.kata)
+      ).slice(0, 3);
+      if (exParts.zh && otherKatas.length >= 3) {
+        const blanked = tryBlankTermInSentence(exParts.target, k.kata);
+        if (blanked) {
+          return {
+            id: 'km_' + Math.random().toString(36).slice(2, 7), type: 'mcq', badge: `${lp.shortName}片語／發音`,
+            prompt: `「${blanked}」空格最適合填入哪個表達？`,
+            subPrompt: `中文：${exParts.zh}`,
+            audioText: '',
+            options: shuffle([k.kata, ...otherKatas]),
+            answer: k.kata,
+            explain: `${k.kata}${k.romaji ? ' ' + k.romaji : ''}｜${k.mnemonic || k.hira}${k.note ? '｜註解：' + k.note : ''}｜例句：${k.loanword}`
+          };
+        }
+        return {
+          id: 'km_' + Math.random().toString(36).slice(2, 7), type: 'mcq', badge: `${lp.shortName}片語／發音`,
+          prompt: `想表達「${exParts.zh}」，最適合搭配哪個表達？`,
+          subPrompt: k.row || '實戰片語／發音',
+          audioText: '',
+          options: shuffle([k.kata, ...otherKatas]),
+          answer: k.kata,
+          explain: `${k.kata}${k.romaji ? ' ' + k.romaji : ''}｜${k.mnemonic || k.hira}${k.note ? '｜註解：' + k.note : ''}｜例句：${k.loanword}`
+        };
+      }
+
+      // Fallback: prefer concise k.hira gloss and mask any leaked foreign tokens
+      const rawAns = (k.hira && k.hira !== k.kata) ? k.hira : k.mnemonic;
+      const ans = cleanGlossOption(rawAns, k.kata) || stripIpaText(rawAns);
+      const distractors = shuffle(
+        (APP_DATA.katakana || [])
+          .filter(x => x.kata !== k.kata)
+          .map(x => cleanGlossOption((x.hira && x.hira !== x.kata) ? x.hira : x.mnemonic, x.kata))
+          .filter(m => m && m !== ans)
+      ).slice(0, 3);
       return {
         id: 'km_' + Math.random().toString(36).slice(2, 7), type: 'mcq', badge: `${lp.shortName}片語／發音`,
-        prompt: `「${k.kata}」的核心用法或發音重點是？`, subPrompt: `${k.row}${k.romaji ? '｜' + k.romaji : ''}`,
+        prompt: `「${k.kata}」最適合對應哪個意思或說法？`, subPrompt: `${k.row}${k.romaji ? '｜' + k.romaji : ''}`,
         audioText: k.kata, options: shuffle([ans, ...distractors]), answer: ans,
-        explain: `實戰例句：${k.loanword}`
+        explain: `${k.mnemonic || k.hira}${k.loanword ? '｜例句：' + k.loanword : ''}`
       };
     }
 
@@ -1695,6 +1863,9 @@
       }
       if (!term || meaning.length < 2) return null;
 
+      // Keep rawMeaning for vs-comparison parsing before stripping IPA/examples
+      const rawMeaning = meaning;
+
       // Strip trailing foreign-language example clause (e.g. "只好...，正面から突破するしかない") so options never leak the answer
       const coreTerm = term.replace(/^[〜~]+|[〜~]+$/g, '').trim();
       const segs = meaning.split(/[，,；;]/).map(s => s.trim()).filter(Boolean);
@@ -1710,7 +1881,69 @@
         }
         if (kept.length > 0) meaning = kept.join('，');
       }
-      return meaning.length >= 2 ? { term, meaning } : null;
+
+      // Strip IPA phonetic symbols from glosses (e.g. "虛擬的 /ˈvɜː.tʃu.əl/" -> "虛擬的") so the answer doesn't stand out
+      meaning = stripIpaText(meaning);
+      return meaning.length >= 2 ? { term, meaning, rawMeaning } : null;
+    }
+
+    function makeVsWeakQuestion(w, parsed, content) {
+      // Handle "A vs. B（descA，descB）" like "live /laɪv/ vs. live /lɪv/（形容詞「現場的／直播的」唸長音 /laɪv/，動詞「居住」唸短音 /lɪv/）"
+      const vsMatch = parsed.term.match(/^(.+?)\s+vs\.?\s+(.+)$/i);
+      if (!vsMatch) return null;
+      const sideA = vsMatch[1].trim();
+      const sideB = vsMatch[2].trim();
+      if (!sideA || !sideB || sideA === sideB) return null;
+
+      const clauses = String(parsed.rawMeaning || parsed.meaning || '')
+        .split(/[，,；;]/)
+        .map(s => s.trim())
+        .filter(Boolean);
+
+      const cleanCue = (clause) => {
+        let c = stripIpaText(clause)
+          .replace(/唸長音|唸短音|發長音|發短音|讀作|唸作/g, '')
+          .replace(/\s{2,}/g, ' ')
+          .trim();
+        [sideA, sideB].forEach(side => {
+          const word = stripIpaText(side).trim();
+          if (word.length >= 2) {
+            const esc = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            c = c.replace(new RegExp(`\\b${esc}\\b`, 'gi'), '').trim();
+          }
+        });
+        return c.replace(/^[，,：:、\s]+|[，,：:、\s]+$/g, '').trim();
+      };
+
+      const findCueForSide = (side, fallbackIdx) => {
+        const ipa = (side.match(/\/[^\/\s]+\//) || [''])[0];
+        const word = stripIpaText(side).trim();
+        let hit = ipa ? clauses.find(cl => cl.includes(ipa)) : null;
+        if (!hit && word && word !== stripIpaText(side === sideA ? sideB : sideA).trim()) {
+          hit = clauses.find(cl => cl.toLowerCase().includes(word.toLowerCase()));
+        }
+        if (!hit && clauses[fallbackIdx]) hit = clauses[fallbackIdx];
+        return hit ? cleanCue(hit) : '';
+      };
+
+      const pickB = Math.random() < 0.5;
+      const targetSide = pickB ? sideB : sideA;
+      const rawCue = findCueForSide(targetSide, pickB ? 1 : 0) || findCueForSide(pickB ? sideA : sideB, pickB ? 0 : 1);
+      const cue = rawCue.replace(/「/g, '『').replace(/」/g, '』');
+      if (!cue || cue.length < 2) return null;
+      const finalAnswer = findCueForSide(targetSide, pickB ? 1 : 0) ? targetSide : (pickB ? sideA : sideB);
+      return {
+        id: 'wv_' + Math.random().toString(36).slice(2, 7),
+        type: 'mcq',
+        weakSource: w.source,
+        badge: `弱項重考・${w.category || '易混淆辨析'}`,
+        prompt: `辨析題：表示「${cue}」時，應該選哪一個？`,
+        subPrompt: `熟練度 ${getSrsScore(w)}/10`,
+        audioText: '',
+        options: shuffle([sideA, sideB]),
+        answer: finalAnswer,
+        explain: `${content}${w.note ? '｜註解：' + w.note : ''}`
+      };
     }
 
     function makeWeakQuestion(w) {
@@ -1773,16 +2006,16 @@
               audioText: leadChar,
               options: shuffle([ansText, ...dists]),
               answer: ansText,
-              explain: content
+              explain: `${content}${w.note ? '｜註解：' + w.note : ''}`
             };
           }
         }
       }
 
-      // 2. Auto-match against Grammar library
+      // 2. Auto-match against Grammar library (now uses context-first makeGrammarMcq!)
       const matchedGrammar = (APP_DATA.grammar || []).find(g => {
         const core = String(g.pattern || '').split('/')[0].replace(/（.*?）|\(.*?\)|〜|~/g, '').trim();
-        return core.length >= 2 && content.includes(core);
+        return core.length >= 2 && content.toLowerCase().includes(core.toLowerCase());
       });
       if (matchedGrammar) {
         const q = makeGrammarMcq(matchedGrammar);
@@ -1792,10 +2025,23 @@
         return q;
       }
 
+      // 2.5. Auto-match against Special / Phrase & Pronunciation library (Tab 4)
+      const matchedSpecial = (APP_DATA.katakana || []).find(k => {
+        const core = String(k.kata || '').split('/')[0].replace(/（.*?）|\(.*?\)/g, '').trim();
+        return core.length >= 3 && content.toLowerCase().includes(core.toLowerCase());
+      });
+      if (matchedSpecial) {
+        const q = makeSpecialMcq(matchedSpecial);
+        q.weakSource = w.source;
+        q.badge = `弱項重考・${w.category || '專項強化'}`;
+        q.explain = `${content}（${q.explain}）`;
+        return q;
+      }
+
       // 3. Auto-match against Vocab library
       const matchedVocab = (APP_DATA.vocab || []).find(v => {
         const core = String(v.jp || '').split('/')[0].replace(/（.*?）|\(.*?\)/g, '').trim();
-        return core.length >= 2 && content.includes(core);
+        return core.length >= 2 && content.toLowerCase().includes(core.toLowerCase());
       });
       if (matchedVocab) {
         const q = makeVocabMcq(matchedVocab);
@@ -1805,45 +2051,101 @@
         return q;
       }
 
-      // 4. Smart split of weak point text ("term（meaning）") so we ask the actual expression, never "Day X QY"
+      // 4. Smart split of weak point text ("term（meaning）")
       const parsed = parseWeakTermAndExplain(content);
       if (parsed) {
+        // 4a. "A vs. B" pronunciation or distinction weak point -> crisp 2-choice comparison quiz!
+        if (/\bvs\.?\b/i.test(parsed.term)) {
+          const vsQ = makeVsWeakQuestion(w, parsed, content);
+          if (vsQ) return vsQ;
+        }
+
+        const isPronOrRuleNote = /不發音|重音|連音|弱讀|唸長音|唸短音|倒裝|縮略|發音/.test(parsed.meaning)
+          || (/發音/.test(String(w.category || '')) && !/^[\u4E00-\u9FFF、／/；;]+$/.test(parsed.meaning));
+        const isVocabStyle = !isPronOrRuleNote && !/\bvs\.?\b/i.test(parsed.term) && parsed.meaning.length <= 28;
+
+        const cleanAns = cleanGlossOption(parsed.meaning, parsed.term) || parsed.meaning;
+
+        // 4b. For vocab-style weak points (e.g. "virtual" -> "虛擬的"), pull distractors ONLY from clean vocab meanings!
+        if (isVocabStyle) {
+          const vocabDists = shuffle(
+            (APP_DATA.vocab || [])
+              .map(v => stripIpaText(v.zh))
+              .filter(m => m && m !== cleanAns)
+          ).slice(0, 3);
+          if (vocabDists.length >= 3) {
+            return {
+              id: 'wm_' + Math.random().toString(36).slice(2, 7),
+              type: 'mcq',
+              weakSource: w.source,
+              badge: `弱項重考・${w.category || '單字複習'}`,
+              prompt: `「${stripIpaText(parsed.term)}」是什麼意思？`,
+              subPrompt: `熟練度 ${getSrsScore(w)}/10`,
+              audioText: stripIpaText(parsed.term),
+              options: shuffle([cleanAns, ...vocabDists]),
+              answer: cleanAns,
+              explain: `${content}${w.note ? '｜註解：' + w.note : ''}`
+            };
+          }
+        }
+
+        // 4c. For grammar/usage weak points, never mix pronunciation rules or foreign-leaking notes as distractors
+        const isCleanDistractor = (m) => {
+          if (!m || m === cleanAns) return false;
+          if (/不發音|重音在前|唸長音|唸短音|弱讀連音|倒裝省略/.test(m)) return false;
+          return true;
+        };
         const otherMeanings = shuffle(
           APP_DATA.weakPoints
-            .filter(x => x.source !== w.source && !/片假名|五十音|平假名/.test(String(x.category || '')) && !/^[ァ-ヶ]{1,2}\s*[（(]/.test(String(x.content || '')))
+            .filter(x => x.source !== w.source
+              && !/片假名|五十音|平假名|發音/.test(String(x.category || ''))
+              && !/^[ァ-ヶ]{1,2}\s*[（(]/.test(String(x.content || ''))
+              && !/\bvs\.?\b/i.test(String(x.content || '')))
             .map(x => {
               const p = parseWeakTermAndExplain(x.content);
-              return p ? p.meaning : String(x.content || '').trim();
+              return p ? cleanGlossOption(p.meaning, p.term) : '';
             })
-            .filter(m => m && m !== parsed.meaning)
+            .filter(isCleanDistractor)
         ).slice(0, 3);
         const fallbackMeanings = shuffle([
-          ...(APP_DATA.grammar || []).map(g => g.meaning),
-          ...(APP_DATA.vocab || []).map(v => v.zh)
-        ].filter(m => m && m !== parsed.meaning));
+          ...(APP_DATA.grammar || []).filter(g => !isMetaCommentary(g.meaning)).map(g => cleanGlossOption(g.meaning, g.pattern)),
+          ...(APP_DATA.vocab || []).map(v => stripIpaText(v.zh))
+        ].filter(isCleanDistractor));
         while (otherMeanings.length < 3 && fallbackMeanings.length > 0) {
-          otherMeanings.push(fallbackMeanings.shift());
+          const cand = fallbackMeanings.shift();
+          if (!otherMeanings.includes(cand)) otherMeanings.push(cand);
         }
-        return {
-          id: 'wm_' + Math.random().toString(36).slice(2, 7),
-          type: 'mcq',
-          weakSource: w.source,
-          badge: `弱項重考・${w.category || '重點複習'}`,
-          prompt: `「${parsed.term}」正確的意思或用法是？`,
-          subPrompt: `熟練度 ${getSrsScore(w)}/10`,
-          audioText: parsed.term,
-          options: shuffle([parsed.meaning, ...otherMeanings.slice(0, 3)]),
-          answer: parsed.meaning,
-          explain: `${content}`
-        };
+        if (otherMeanings.length >= 3 && !isPronOrRuleNote) {
+          return {
+            id: 'wm_' + Math.random().toString(36).slice(2, 7),
+            type: 'mcq',
+            weakSource: w.source,
+            badge: `弱項重考・${w.category || '重點複習'}`,
+            prompt: `「${parsed.term}」最接近的意思或用法是？`,
+            subPrompt: `熟練度 ${getSrsScore(w)}/10`,
+            audioText: stripIpaText(parsed.term),
+            options: shuffle([cleanAns, ...otherMeanings.slice(0, 3)]),
+            answer: cleanAns,
+            explain: content
+          };
+        }
       }
 
-      // 5. Fallback: pull a real vocab/grammar question from the same study date
+      // 5. Fallback: pull a clean real vocab/grammar question from the same study date (still tracking weakSource & showing full weak note in explain)
       const sameDateVocab = (APP_DATA.vocab || []).find(v => v.date === w.date);
       if (sameDateVocab) {
         const q = makeVocabMcq(sameDateVocab);
         q.weakSource = w.source;
         q.badge = `弱項重考・${w.category || '複習'}`;
+        q.explain = `弱項筆記：${content}｜${q.explain}`;
+        return q;
+      }
+      const sameDateGrammar = (APP_DATA.grammar || []).find(g => g.date === w.date);
+      if (sameDateGrammar) {
+        const q = makeGrammarMcq(sameDateGrammar);
+        q.weakSource = w.source;
+        q.badge = `弱項重考・${w.category || '複習'}`;
+        q.explain = `弱項筆記：${content}｜${q.explain}`;
         return q;
       }
       return null;
@@ -3454,7 +3756,7 @@
                 <span class="px-2 py-0.5 rounded-md bg-gray-100 text-gray-500 text-[10px] font-extrabold">${esc(v.pos)}</span>
               </div>
               <p class="font-extrabold text-sm text-gray-700 mt-1">${esc(v.zh)}</p>
-              <p class="text-xs font-bold text-gray-500 mt-1.5 font-jp">${esc(v.example)}</p>
+              <p class="text-xs font-bold text-gray-500 mt-1.5 font-jp">${esc(v.example)}</p>${v.note ? `<p class="text-[11px] font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-lg mt-1.5">💡 ${esc(v.note)}</p>` : ''}
             </div>
             <div class="flex flex-col gap-1.5 shrink-0">
               <button onclick="speakTarget('${esc(v.jp.split('/')[0])}')" class="btn-3d w-10 h-10 rounded-xl bg-sky-50 border-2 border-b-4 border-sky-200 text-duo-blue flex items-center justify-center"><i data-lucide="volume-2" class="w-4 h-4"></i></button>
@@ -3478,7 +3780,7 @@
               </div>
               <p class="text-xs font-extrabold text-gray-400 mt-1">結構：${esc(g.structure)}</p>
               <p class="font-extrabold text-sm text-gray-800 mt-1.5">${esc(g.meaning)}</p>
-              <p class="text-xs font-bold text-gray-600 mt-1.5 font-jp bg-duo-surface px-3 py-2 rounded-xl">${esc(g.example)}</p>
+              <p class="text-xs font-bold text-gray-600 mt-1.5 font-jp bg-duo-surface px-3 py-2 rounded-xl">${esc(g.example)}</p>${g.note ? `<p class="text-[11px] font-bold text-amber-700 bg-amber-50 px-2.5 py-1.5 rounded-lg mt-1.5">💡 ${esc(g.note)}</p>` : ''}
             </div>
             <div class="flex flex-col gap-1.5 shrink-0">
               <button onclick="speakTarget('${esc(splitExampleParts(g.example).target)}')" class="btn-3d w-10 h-10 rounded-xl bg-emerald-50 border-2 border-b-4 border-emerald-200 text-duo-green flex items-center justify-center"><i data-lucide="volume-2" class="w-4 h-4"></i></button>
