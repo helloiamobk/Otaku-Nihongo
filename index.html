@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>哈士奇學語言｜AI 多語闖關 App</title>
   <meta name="apple-mobile-web-app-title" content="哈士奇學語言" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -49,11 +49,19 @@
     };
   </script>
   <style>
+    html, body {
+      touch-action: manipulation;
+      -webkit-text-size-adjust: 100%;
+    }
     body {
       background-color: #F7F9F8;
       color: #3C3C3C;
       font-family: 'Nunito', 'Noto Sans TC', 'Noto Sans JP', 'Noto Sans KR', sans-serif;
       -webkit-tap-highlight-color: transparent;
+    }
+    button, a, label { touch-action: manipulation; }
+    @media (max-width: 768px) {
+      input, select, textarea { font-size: 16px !important; }
     }
     .btn-3d {
       transition: transform 0.08s ease, border-bottom-width 0.08s ease, filter 0.15s ease;
@@ -98,47 +106,79 @@
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: #D8D8D8; border-radius: 999px; }
 
-    /* Dark Mode Overrides */
-    html.dark body { background-color: #0F172A; color: #E2E8F0; }
+    /* Dark Mode Overrides (High Contrast) */
+    html.dark body { background-color: #0B1220; color: #F1F5F9; }
     html.dark aside,
     html.dark header,
     html.dark #mobile-nav,
     html.dark #quiz-overlay,
     html.dark #quiz-footer,
     html.dark .bg-white,
-    html.dark .bg-white\/95 { background-color: #1E293B !important; color: #E2E8F0; }
+    html.dark .bg-white\/80,
+    html.dark .bg-white\/95 { background-color: #1E293B !important; color: #F1F5F9; }
     html.dark .bg-duo-surface,
     html.dark .bg-gray-50,
-    html.dark .bg-gray-50\/70 { background-color: #0F172A !important; }
+    html.dark .bg-gray-50\/70,
+    html.dark .bg-gray-50\/80 { background-color: #0F172A !important; }
     html.dark .bg-gray-100,
     html.dark .bg-gray-200 { background-color: #334155 !important; }
     html.dark .border-duo-border,
     html.dark .border-gray-200,
     html.dark .border-gray-300 { border-color: #334155 !important; }
+
+    /* Tinted cards, pills & banners in Dark Mode */
+    html.dark .bg-sky-50,
+    html.dark .bg-sky-50\/40,
+    html.dark .bg-sky-50\/70,
+    html.dark .bg-sky-100 { background-color: #0C4A6E !important; border-color: #0284C7 !important; }
+    html.dark .bg-emerald-50,
+    html.dark .bg-emerald-50\/40,
+    html.dark .bg-emerald-100 { background-color: #064E3B !important; border-color: #059669 !important; }
+    html.dark .bg-amber-50,
+    html.dark .bg-amber-50\/70,
+    html.dark .bg-amber-50\/80,
+    html.dark .bg-amber-100 { background-color: #451A03 !important; border-color: #D97706 !important; }
+    html.dark .bg-orange-50,
+    html.dark .bg-orange-100 { background-color: #431407 !important; border-color: #EA580C !important; }
+    html.dark .bg-red-50,
+    html.dark .bg-red-100 { background-color: #450A0A !important; border-color: #DC2626 !important; }
+    html.dark .bg-indigo-50,
+    html.dark .bg-indigo-50\/70,
+    html.dark .bg-indigo-100 { background-color: #1E1B4B !important; border-color: #4F46E5 !important; }
+    html.dark .bg-purple-100 { background-color: #3B0764 !important; border-color: #9333EA !important; }
+    html.dark .from-amber-50 { --tw-gradient-from: #2D1B06 !important; --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important; }
+    html.dark .to-purple-50 { --tw-gradient-to: #2E1065 !important; }
+
+    /* High-contrast text in Dark Mode */
     html.dark .text-gray-900,
-    html.dark .text-gray-800 { color: #F1F5F9 !important; }
+    html.dark .text-gray-800 { color: #F8FAFC !important; }
     html.dark .text-gray-700,
     html.dark .text-gray-600 { color: #CBD5E1 !important; }
     html.dark .text-gray-500,
     html.dark .text-gray-400 { color: #94A3B8 !important; }
-    html.dark .bg-sky-50,
-    html.dark .bg-sky-50\/70 { background-color: #0C4A6E !important; border-color: #0369A1 !important; }
-    html.dark .bg-emerald-50 { background-color: #064E3B !important; border-color: #047857 !important; }
-    html.dark .bg-amber-50,
-    html.dark .bg-amber-50\/70 { background-color: #451A03 !important; border-color: #B45309 !important; }
-    html.dark .bg-red-50 { background-color: #450A0A !important; border-color: #B91C1C !important; }
-    html.dark .bg-orange-50 { background-color: #431407 !important; border-color: #C2410C !important; }
-    html.dark .bg-purple-100 { background-color: #3B0764 !important; color: #E9D5FF !important; }
-    html.dark .text-emerald-800,
-    html.dark .text-emerald-700 { color: #6EE7B7 !important; }
-    html.dark .text-sky-800,
-    html.dark .text-sky-700 { color: #7DD3FC !important; }
+    html.dark .text-emerald-700,
+    html.dark .text-emerald-800 { color: #6EE7B7 !important; }
+    html.dark .text-sky-700,
+    html.dark .text-sky-800 { color: #7DD3FC !important; }
+    html.dark .text-amber-600,
+    html.dark .text-amber-700,
     html.dark .text-amber-800,
     html.dark .text-amber-900 { color: #FDE68A !important; }
+    html.dark .text-duo-yellowDark { color: #FACC15 !important; }
+    html.dark .text-indigo-600,
+    html.dark .text-indigo-700 { color: #A5B4FC !important; }
+    html.dark .text-purple-700,
+    html.dark .text-duo-purpleDark { color: #D8B4FE !important; }
+    html.dark .text-red-800,
+    html.dark .text-duo-red { color: #FCA5A5 !important; }
+    html.dark .bg-amber-400.text-amber-950 { color: #451A03 !important; }
     html.dark mark.bg-amber-100 { background-color: #78350F !important; color: #FEF3C7 !important; border-color: #F59E0B !important; }
+    html.dark code { background-color: #334155 !important; color: #E2E8F0 !important; border-color: #475569 !important; }
     html.dark input,
     html.dark select,
-    html.dark textarea { background-color: #0F172A !important; color: #F1F5F9 !important; border-color: #475569 !important; }
+    html.dark textarea { background-color: #0F172A !important; color: #F8FAFC !important; border-color: #475569 !important; }
+    html.dark input::placeholder,
+    html.dark textarea::placeholder { color: #64748B !important; }
     html.dark .hover\:bg-gray-50:hover,
     html.dark .hover\:bg-gray-100:hover { background-color: #334155 !important; }
 
@@ -2705,7 +2745,7 @@
         <div class="bg-gradient-to-br from-amber-50 via-white to-purple-50 border-2 border-amber-200 rounded-3xl p-5 sm:p-6 mb-6 shadow-xs">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <span class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-black mb-2">🏆 稱號殿堂・點擊已解鎖稱號配戴</span>
+              <span class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-black mb-2">🏆 成就稱號</span>
               <h2 class="text-2xl font-black text-gray-800 flex items-center gap-2">
                 <span>${equipped.icon}</span><span>${esc(equipped.title)}</span>
               </h2>
@@ -2896,7 +2936,6 @@
                     <div class="mt-2.5 text-center max-w-xs">
                       <p class="font-black text-sm text-gray-800">${esc(node.title)}</p>
                       <p class="text-xs font-bold text-gray-500 mt-0.5">${esc(node.desc)}</p>
-                      ${node.sheetScore ? `<span class="inline-block mt-1 px-2 py-0.5 rounded-md ${node.pending ? 'bg-red-50 text-duo-red' : 'bg-gray-100 text-gray-500'} text-[10px] font-extrabold">試算表紀錄：${esc(node.sheetScore)}</span>` : ''}
                     </div>
                   </div>
                 `;
@@ -3624,7 +3663,19 @@
       state.darkMode = !state.darkMode;
       playSfx('tap');
       saveState();
-      applyDarkMode();
+      // Prevent accidental pinch-zoom & double-tap zoom on iOS Safari
+    document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+    document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
+    let lastTouchEndTime = 0;
+    document.addEventListener('touchend', (e) => {
+      const now = Date.now();
+      if (now - lastTouchEndTime <= 280 && !e.target.closest('input, textarea, select')) {
+        e.preventDefault();
+      }
+      lastTouchEndTime = now;
+    }, { passive: false });
+
+    applyDarkMode();
       lucide.createIcons();
     }
 
