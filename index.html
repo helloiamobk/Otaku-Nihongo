@@ -505,7 +505,7 @@
       },
       materials: ['動漫／二次元', '日韓劇／影集', '綜藝節目', '日常口語', '社群流行語', '新聞／Podcast', '商業職場'],
       focuses: ['高頻單字', '口語縮略', '聽力反應', '文法與句型', '發音與跟讀', '職場敬語'],
-      interests: ['戀愛曖昧', 'BL／同人互動', '實況／VTuber', '遊戲電競', '追星應援', '職場吐槽', '推理懸疑', '旅遊美食', '次文化迷因'],
+      interests: ['動漫動畫', '戀愛曖昧', 'BL／同人互動', '實況／VTuber', '遊戲電競', '追星應援', '職場吐槽', '推理懸疑', '旅遊美食', '次文化迷因'],
       dailyCounts: [5, 10, 15, 20]
     };
 
@@ -557,7 +557,8 @@
     }
 
     function buildGeminiPrompt(langCode) {
-      const lp = getLangProfile(langCode);
+      const code = langCode || state.targetLang || 'ja';
+      const lp = getLangProfile(code);
       const prefs = getPromptPrefs(langCode);
       const dailyCount = prefs.dailyCount || 10;
       const newCount = Math.max(3, Math.round(dailyCount * 0.7));
@@ -570,6 +571,12 @@
       const interestList = [...(prefs.interests || [])];
       if (prefs.customInterest && prefs.customInterest.trim()) interestList.push(prefs.customInterest.trim());
       const interestsText = interestList.length ? interestList.join('、') : '日常口語、旅遊美食、流行文化';
+      const hasKanaFocus = code === 'ja' && (prefs.focuses || []).includes('五十音強化');
+      const primaryFocus = (prefs.focuses && prefs.focuses.length) ? prefs.focuses[0] : lp.specialLabel;
+      const tab4Name = hasKanaFocus ? '片假名與五十音' : `專項強化｜${primaryFocus}`;
+      const tab4Cols = hasKanaFocus
+        ? lp.specialTabCols
+        : `學習日期｜分類標籤｜對應提示／原型｜強化重點（${lp.vocabColName}）｜${lp.readingLabel}｜記憶與辨析訣竅｜高頻情境範例`;
 
       return `請擔任我的專屬${lp.name}家教，幫我建立一套搭配「哈士奇學語言」網頁 App 使用的【主題導向 5+1】自動${lp.name}學習系統：
 
@@ -600,13 +607,13 @@
 3. 「語法筆記」（A～G 欄）：
    學習日期｜語法句型｜結構拆解｜意思與語感｜情境例句（格式：原文（中文翻譯））｜複習狀態｜所屬主題
 
-4. 「${lp.specialTabName}」（A～H 欄，選填補強分頁）：
-   ${lp.specialTabCols}｜所屬主題
+4. 「${tab4Name}」（A～H 欄，依你勾選的強化方向「${focusesText}」量身客製）：
+   ${tab4Cols}｜所屬主題
 
 5. 「每日測驗紀錄」（A～H 欄）：
    - 第 1 列主標題：${lp.flag} 哈士奇學語言｜${lp.name}學習進度指標與每日測驗紀錄
    - 第 3～4 列為動態公式 KPI 總覽（A3:G3 依序為：累計單字數｜累計語法數｜專項字數｜測驗總題數｜累計答對數｜測驗整體正確率｜已涵蓋主題數；第 4 列以 COUNTA / SUM / COUNTIF 公式自動計算）
-   - 第 6 列標題（A～H 欄）：日期｜當日主題｜專項單元（${lp.specialUnitPrefix}）｜題數｜答對題數｜錯題與重點筆記｜所屬主題｜週期進度
+   - 第 6 列標題（A～H 欄）：日期｜當日主題｜專項單元（${tab4Name}）｜題數｜答對題數｜錯題與重點筆記｜所屬主題｜週期進度
    - 第 7 列起記錄每日進度（「所屬主題」格式統一為「T01｜主題名稱」，「週期進度」填「Day 1/5」～「Day 5/5」或「主題總複習」）
 
 6. 「教學規範與計分」（A～C 欄：規範項目｜設定標準｜詳細規則與說明）：
@@ -626,7 +633,7 @@
 - 執行條件：檢查「每日測驗紀錄」最新一筆的「錯題與重點筆記」是否已經不是「待作答後批改」。若尚未作答，當日暫緩不開新進度。
 - 若已完成作答：
   1. 讀取「主題課綱總覽」確認當前主題編號（例如 T01｜主題名稱）與 5+1 進度。
-  2. Day 1～Day 5 圍繞該主題每日安排 **${dailyCount} 題**測驗（至少 ${vocabPerDay} 個該主題高頻單字、${gramPerDay} 個語法${(prefs.focuses || []).includes('五十音強化') ? '、5 個「片假名與五十音」專項強化' : ''}，含 ${weakCount} 題紅燈弱項重考）；Day 6 固定為該主題的 **${dailyCount} 題總複習**。
+  2. Day 1～Day 5 圍繞該主題每日安排 **${dailyCount} 題**測驗（至少 ${vocabPerDay} 個該主題高頻單字、${gramPerDay} 個語法、${hasKanaFocus ? '5' : '3～5'} 個「${tab4Name}」專項強化，含 ${weakCount} 題紅燈弱項重考）；Day 6 固定為該主題的 **${dailyCount} 題總複習**。
   3. 該主題完成 Day 6 總複習後，自動從「主題課綱總覽」的「未來多元主題候選池」開啟下一個不重複的新主題。
   4. 寫入各分頁時，務必在最右側「所屬主題」統一填入「Txx｜主題名稱」，在「每日測驗紀錄」填好題數 ${dailyCount}、備註「待作答後批改」與「週期進度」，並同步更新「主題課綱總覽」狀態。
 
@@ -3264,7 +3271,7 @@
           <div class="relative w-full sm:w-64"><i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i><input type="text" value="${esc(librarySearch)}" oninput="librarySearch=this.value; renderLibraryView();" placeholder="搜尋單字、語法或${esc(lp.specialLabel)}..." class="w-full pl-10 pr-4 py-2.5 rounded-2xl border-2 border-duo-border bg-white text-sm font-bold focus:outline-none focus:border-duo-blue" /></div>
         </div>
         <div class="flex gap-2 mb-3 overflow-x-auto pb-1">
-          ${[{ k: 'vocab', label: `單字庫 (${APP_DATA.vocab.length})` }, { k: 'grammar', label: `語法筆記 (${APP_DATA.grammar.length})` }, { k: 'katakana', label: `${lp.specialLabel} (${APP_DATA.katakana.length})` }].map(t => `<button onclick="stopCommuteAudioLoop(); librarySubTab='${t.k}'; libraryFavOnly=false; renderLibraryView();" class="btn-3d px-4 py-2 rounded-2xl border-2 border-b-4 text-sm font-black shrink-0 ${librarySubTab === t.k ? 'bg-duo-blue border-duo-blueDark text-white' : 'bg-white border-duo-border text-gray-600'}">${t.label}</button>`).join('')}
+          ${[{ k: 'vocab', label: `單字庫 (${APP_DATA.vocab.length})` }, { k: 'grammar', label: `語法筆記 (${APP_DATA.grammar.length})` }, { k: 'katakana', label: `${APP_DATA.specialTabName || lp.specialLabel} (${APP_DATA.katakana.length})` }].map(t => `<button onclick="stopCommuteAudioLoop(); librarySubTab='${t.k}'; libraryFavOnly=false; renderLibraryView();" class="btn-3d px-4 py-2 rounded-2xl border-2 border-b-4 text-sm font-black shrink-0 ${librarySubTab === t.k ? 'bg-duo-blue border-duo-blueDark text-white' : 'bg-white border-duo-border text-gray-600'}">${t.label}</button>`).join('')}
         </div>
         <div class="flex items-center gap-2 mb-4 flex-wrap">
           ${showStudyTools ? `
