@@ -146,6 +146,10 @@
     html.dark .bg-indigo-50\/70,
     html.dark .bg-indigo-100 { background-color: #1E1B4B !important; border-color: #4F46E5 !important; }
     html.dark .bg-purple-100 { background-color: #3B0764 !important; border-color: #9333EA !important; }
+    html.dark .bg-pink-50,
+    html.dark .bg-pink-100 { background-color: #500724 !important; border-color: #DB2777 !important; }
+    html.dark .text-pink-700,
+    html.dark .text-pink-800 { color: #F9A8D4 !important; }
     html.dark .from-amber-50 { --tw-gradient-from: #2D1B06 !important; --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important; }
     html.dark .to-purple-50 { --tw-gradient-to: #2E1065 !important; }
 
@@ -1675,12 +1679,38 @@
     function parseWeakTermAndExplain(content) {
       const raw = String(content || '').trim();
       if (!raw) return null;
-      // Split at first bracket, arrow, colon, or equals to separate the target expression from its explanation
-      const m = raw.match(/^([^（(：:＝=➔→]+?)\s*[（(：:＝=➔→]\s*(.+?)[）)]?$/);
-      if (m && m[1].trim().length >= 1 && m[2].trim().length >= 2) {
-        return { term: m[1].trim(), meaning: m[2].replace(/[）)]$/, '').trim() };
+      // Match first balanced parenthesis or delimiter so "A（...）vs B（...）" never produces broken brackets
+      let term = '';
+      let meaning = '';
+      const parenMatch = raw.match(/^([^（(：:＝=➔→]+?)\s*[（(]([^）)]+)[）)]/);
+      if (parenMatch) {
+        term = parenMatch[1].trim();
+        meaning = parenMatch[2].trim();
+      } else {
+        const delimMatch = raw.match(/^([^（(：:＝=➔→]+?)\s*[：:＝=➔→]\s*(.+)$/);
+        if (delimMatch) {
+          term = delimMatch[1].trim();
+          meaning = delimMatch[2].replace(/[）)]$/, '').trim();
+        }
       }
-      return null;
+      if (!term || meaning.length < 2) return null;
+
+      // Strip trailing foreign-language example clause (e.g. "只好...，正面から突破するしかない") so options never leak the answer
+      const coreTerm = term.replace(/^[〜~]+|[〜~]+$/g, '').trim();
+      const segs = meaning.split(/[，,；;]/).map(s => s.trim()).filter(Boolean);
+      if (segs.length > 1) {
+        const kept = [];
+        for (let i = 0; i < segs.length; i++) {
+          const s = segs[i];
+          const looksLikeExample = /^例[：:]/.test(s)
+            || (coreTerm.length >= 2 && s.includes(coreTerm) && !/[「『]/.test(s))
+            || (i > 0 && /[ぁ-んァ-ヶ가-힣]{3,}/.test(s) && !/[「『]/.test(s));
+          if (looksLikeExample) break;
+          kept.push(s);
+        }
+        if (kept.length > 0) meaning = kept.join('，');
+      }
+      return meaning.length >= 2 ? { term, meaning } : null;
     }
 
     function makeWeakQuestion(w) {
@@ -1689,6 +1719,65 @@
       if (curated.length > 0) return { ...curated[Math.floor(Math.random() * curated.length)] };
 
       const content = String(w.content || '').trim();
+
+      // 1.5. Auto-handle Katakana / Gojuon weak points cleanly (never ask "意思或用法")
+      const isKanaWeak = /片假名|五十音|平假名/.test(String(w.category || '')) || /^[ァ-ヶ]{1,2}\s*[（(]/.test(content);
+      if (isKanaWeak) {
+        const leadKataMatch = content.match(/^([ァ-ヶ]{1,2})\s*[（(]\s*([a-zA-Z]+)/);
+        const leadChar = leadKataMatch ? leadKataMatch[1] : (content.match(/[ァ-ヶ]/) || [''])[0];
+        const matchedKata = (APP_DATA.katakana || []).find(k => k.kata && (k.kata === leadChar || content.startsWith(k.kata)));
+        if (matchedKata) {
+          const q = makeSpecialMcq(matchedKata);
+          q.weakSource = w.source;
+          q.badge = '弱項重考・五十音辨識';
+          q.explain = content;
+          return q;
+        }
+        if (leadChar) {
+          const KATA_TO_HIRA_MAP = {
+            'ア':['あ','a'],'イ':['い','i'],'ウ':['う','u'],'エ':['え','e'],'オ':['お','o'],
+            'カ':['か','ka'],'キ':['き','ki'],'ク':['く','ku'],'ケ':['け','ke'],'コ':['こ','ko'],
+            'サ':['さ','sa'],'シ':['し','shi'],'ス':['す','su'],'セ':['せ','se'],'ソ':['そ','so'],
+            'タ':['た','ta'],'チ':['ち','chi'],'ツ':['つ','tsu'],'テ':['て','te'],'ト':['と','to'],
+            'ナ':['な','na'],'ニ':['に','ni'],'ヌ':['ぬ','nu'],'ネ':['ね','ne'],'ノ':['の','no'],
+            'ハ':['は','ha'],'ヒ':['ひ','hi'],'フ':['ふ','fu'],'ヘ':['へ','he'],'ホ':['ほ','ho'],
+            'マ':['ま','ma'],'ミ':['み','mi'],'ム':['む','mu'],'メ':['め','me'],'モ':['も','mo'],
+            'ヤ':['や','ya'],'ユ':['ゆ','yu'],'ヨ':['よ','yo'],
+            'ラ':['ら','ra'],'リ':['り','ri'],'ル':['る','ru'],'レ':['れ','re'],'ロ':['ろ','ro'],
+            'ワ':['わ','wa'],'ヲ':['を','wo'],'ン':['ん','n']
+          };
+          const info = KATA_TO_HIRA_MAP[leadChar];
+          const romaji = (leadKataMatch && leadKataMatch[2]) ? leadKataMatch[2].toLowerCase() : (info ? info[1] : '');
+          const hira = info ? info[0] : '';
+          const ansText = hira ? `${hira}（${romaji}）` : romaji;
+          if (ansText) {
+            const lookalikes = {
+              'シ': ['つ（tsu）', 'そ（so）', 'ん（n）', 'の（no）'],
+              'ツ': ['し（shi）', 'そ（so）', 'ん（n）', 'の（no）'],
+              'ソ': ['ん（n）', 'し（shi）', 'つ（tsu）', 'の（no）'],
+              'ン': ['そ（so）', 'し（shi）', 'つ（tsu）', 'の（no）'],
+              'ク': ['た（ta）', 'け（ke）', 'わ（wa）', 'う（u）'],
+              'タ': ['く（ku）', 'ぬ（nu）', 'け（ke）', 'わ（wa）'],
+              'ヌ': ['め（me）', 'た（ta）', 'な（na）', 'す（su）'],
+              'メ': ['ぬ（nu）', 'な（na）', 'の（no）', 'あ（a）']
+            };
+            const poolDists = lookalikes[leadChar] || shuffle(Object.values(KATA_TO_HIRA_MAP).map(([h, r]) => `${h}（${r}）`));
+            const dists = poolDists.filter(d => d !== ansText).slice(0, 3);
+            return {
+              id: 'wk_' + Math.random().toString(36).slice(2, 7),
+              type: 'mcq',
+              weakSource: w.source,
+              badge: '弱項重考・五十音辨識',
+              prompt: `片假名「${leadChar}」對應的平假名與讀音是？`,
+              subPrompt: `熟練度 ${getSrsScore(w)}/10`,
+              audioText: leadChar,
+              options: shuffle([ansText, ...dists]),
+              answer: ansText,
+              explain: content
+            };
+          }
+        }
+      }
 
       // 2. Auto-match against Grammar library
       const matchedGrammar = (APP_DATA.grammar || []).find(g => {
@@ -1721,7 +1810,7 @@
       if (parsed) {
         const otherMeanings = shuffle(
           APP_DATA.weakPoints
-            .filter(x => x.source !== w.source)
+            .filter(x => x.source !== w.source && !/片假名|五十音|平假名/.test(String(x.category || '')) && !/^[ァ-ヶ]{1,2}\s*[（(]/.test(String(x.content || '')))
             .map(x => {
               const p = parseWeakTermAndExplain(x.content);
               return p ? p.meaning : String(x.content || '').trim();
@@ -1760,6 +1849,71 @@
       return null;
     }
 
+    function makeVocabMatch(v) {
+      if (!v || !v.jp) return null;
+      const allV = (APP_DATA.vocab || []).filter(x => x && x.jp && x.jp !== v.jp);
+      const cleanTheme = (t) => String(t || '').replace(/^T\d+[｜|]\s*/i, '').trim();
+      const extractTag = (pos) => {
+        const parts = String(pos || '').split(/[／/|｜、,，]/).map(s => s.trim()).filter(Boolean);
+        const nonGrammarPos = parts.filter(p => !/^(名詞|動詞|形容詞|副詞|感嘆詞|慣用語|片語|句型|連詞|助詞|代名詞|接續詞|語助詞)$/.test(p));
+        return nonGrammarPos[0] || '';
+      };
+
+      const vTheme = cleanTheme(v.theme);
+      const vTag = extractTag(v.pos);
+
+      // Tier 1: Same-theme / same-day semantic partner word vs. words from OTHER themes/dates
+      const sameGroup = allV.filter(x => (vTheme && cleanTheme(x.theme) === vTheme) || (!vTheme && v.date && x.date === v.date));
+      const diffGroup = allV.filter(x => (vTheme && cleanTheme(x.theme) && cleanTheme(x.theme) !== vTheme) || (!vTheme && v.date && x.date && x.date !== v.date));
+
+      if (sameGroup.length >= 1 && diffGroup.length >= 3) {
+        const partner = shuffle(sameGroup)[0];
+        const dists = shuffle(diffGroup).slice(0, 3);
+        const optionObjs = shuffle([partner, ...dists]);
+        const optionMeta = {};
+        optionObjs.forEach(o => { optionMeta[o.jp] = o.zh || ''; });
+        const sharedLabel = vTheme || (vTag ? vTag : '同一學習情境');
+        return {
+          type: 'match',
+          date: v.date,
+          coreWord: v.jp,
+          coreReading: v.kana || '',
+          coreZh: v.zh || '',
+          audioText: v.jp.split('/')[0],
+          matchModeLabel: '同情境關聯詞',
+          options: optionObjs.map(o => o.jp),
+          optionMeta,
+          answer: partner.jp,
+          explanation: `「${v.jp}（${v.zh}）」與「${partner.jp}（${partner.zh}）」同屬「${sharedLabel}」情境！`
+        };
+      }
+
+      // Tier 2: Core word -> Concept / Category Match (e.g. 狗 -> 寵物)
+      const conceptLabel = vTag || vTheme || (v.pos ? String(v.pos).trim() : '');
+      if (!conceptLabel) return null;
+      const otherConcepts = Array.from(new Set(
+        allV.map(x => extractTag(x.pos) || cleanTheme(x.theme)).filter(c => c && c !== conceptLabel && !c.includes(conceptLabel) && !conceptLabel.includes(c))
+      ));
+      const fallbackConcepts = ['交通工具', '自然植物', '氣象天氣', '廚房料理', '運動賽事', '醫療保健', '財經投資', '建築裝潢', '宇宙天文', '樂器演奏']
+        .filter(c => c !== conceptLabel && !conceptLabel.includes(c));
+      const distConcepts = shuffle([...otherConcepts, ...fallbackConcepts]).slice(0, 3);
+      if (distConcepts.length < 3) return null;
+
+      return {
+        type: 'match',
+        date: v.date,
+        coreWord: v.jp,
+        coreReading: v.kana || '',
+        coreZh: v.zh || '',
+        audioText: v.jp.split('/')[0],
+        matchModeLabel: '概念分類對對碰',
+        options: shuffle([conceptLabel, ...distConcepts]),
+        optionMeta: {},
+        answer: conceptLabel,
+        explanation: `「${v.jp}（${v.zh}）」最接近／最相關的概念是「${conceptLabel}」。`
+      };
+    }
+
     function buildLessonQuestions(mode, config = {}) {
       const lp = getLangProfile();
       const curatedAll = getCuratedForActiveLang();
@@ -1793,9 +1947,10 @@
           const topicCurated = curatedAll.filter(q => unitDateSet.has(q.date));
 
           shuffle(topicCurated).slice(0, 2).forEach(dedupPush);
-          shuffle(topicVocab).slice(0, 3).forEach((v, i) => {
+          shuffle(topicVocab).slice(0, 4).forEach((v, i) => {
             if (i === 0) dedupPush(makeVocabListening(v));
             else if (i === 1) dedupPush(makeVocabSpeaking(v));
+            else if (i === 2) dedupPush(makeVocabMatch(v) || makeVocabMcq(v));
             else dedupPush(makeVocabFill(v) || makeVocabMcq(v));
           });
           shuffle(topicGrammar).slice(0, 3).forEach((g, i) => {
@@ -1818,7 +1973,7 @@
             else if (idx === 1) dedupPush(makeVocabListening(v));
             else if (idx === 2) dedupPush(makeVocabSpeaking(v));
             else if (idx === 3) dedupPush(makeVocabFill(v) || makeVocabMcq(v));
-            else if (idx === 4) dedupPush(makeVocabListening(v));
+            else if (idx === 4) dedupPush(makeVocabMatch(v) || makeVocabListening(v));
           });
           shuffle(dateSpecial).slice(0, 2).forEach((k, idx) => {
             dedupPush(idx === 0 ? makeSpecialMcq(k) : makeSpecialFill(k));
@@ -1883,7 +2038,7 @@
         return shuffle([...curatedAll.filter(q => q.type === 'speaking'), ...shuffle(APP_DATA.vocab).slice(0, 6).map(makeVocabSpeaking)]).slice(0, count);
       }
       if (mode === 'custom') {
-        const types = config.types || ['mcq', 'speaking', 'fill', 'listening', 'arrange'];
+        const types = config.types || ['mcq', 'match', 'speaking', 'fill', 'listening', 'arrange'];
         if (types.includes('listening')) pool.push(...curatedAll.filter(q => q.type === 'listening'), ...shuffle(APP_DATA.vocab).slice(0, 4).map(makeVocabListening));
         if (types.includes('speaking')) pool.push(...curatedAll.filter(q => q.type === 'speaking'), ...shuffle(APP_DATA.vocab).slice(0, 4).map(makeVocabSpeaking));
         if (types.includes('fill')) {
@@ -1896,6 +2051,7 @@
           pool.push(...dynArr, ...curatedAll.filter(q => q.type === 'arrange'));
         }
         if (types.includes('mcq')) pool.push(...shuffle(APP_DATA.vocab).slice(0, 5).map(makeVocabMcq), ...shuffle(APP_DATA.grammar).slice(0, 4).map(makeGrammarMcq));
+        if (types.includes('match')) pool.push(...shuffle(APP_DATA.vocab).map(makeVocabMatch).filter(Boolean).slice(0, Math.max(5, count)));
         return shuffle(pool).slice(0, count);
       }
       return shuffle(curatedAll).slice(0, count);
@@ -1913,7 +2069,7 @@
       const lp = getLangProfile();
       startQuiz('custom', `⚡ ${lp.name}加碼特訓 #${bonusRoundCount}`, {
         count: 10,
-        types: ['mcq', 'speaking', 'fill', 'listening', 'arrange']
+        types: ['mcq', 'match', 'speaking', 'fill', 'listening', 'arrange']
       });
     }
 
@@ -1993,7 +2149,8 @@
         speaking: { label: `🎙️ ${lp.shortName}語音跟讀`, color: 'bg-sky-100 text-sky-700' },
         fill: { label: '✍️ 填空挑戰', color: 'bg-amber-100 text-amber-800' },
         arrange: { label: '🧩 語塊造句', color: 'bg-purple-100 text-purple-700' },
-        listening: { label: `🎧 ${lp.shortName}情境聽力`, color: 'bg-indigo-100 text-indigo-700' }
+        listening: { label: `🎧 ${lp.shortName}情境聽力`, color: 'bg-indigo-100 text-indigo-700' },
+        match: { label: '🎯 對對碰', color: 'bg-pink-100 text-pink-700' }
       }[q.type];
 
       const readBtn = document.getElementById('quiz-reading-toggle');
@@ -2040,6 +2197,35 @@
               return `<button ${quiz.checked ? 'disabled' : ''} onclick="selectMcqOption(${idx})" class="btn-3d w-full text-left px-4 py-3.5 rounded-2xl border-2 border-b-4 font-bold text-base flex items-center gap-3.5 transition ${cls}">
                 <span class="w-7 h-7 rounded-lg border-2 ${isSelected ? 'border-duo-blue bg-duo-blue text-white' : 'border-gray-300 text-gray-400'} flex items-center justify-center text-xs font-black shrink-0">${idx + 1}</span>
                 <span class="font-jp">${esc(opt)}</span>
+              </button>`;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      if (q.type === 'match') {
+        html += `
+          <div class="mb-5 bg-pink-50 border-2 border-pink-200 rounded-3xl p-5 text-center relative">
+            <span class="inline-block px-3 py-0.5 rounded-full bg-white text-pink-700 text-[11px] font-black border border-pink-200 mb-2">核心詞彙・選出最相關的一項</span>
+            <div class="flex items-center justify-center gap-3">
+              <h2 class="text-2xl sm:text-3xl font-black text-gray-900 font-jp">${esc(q.coreWord)}</h2>
+              ${q.audioText ? `<button onclick="speakTarget('${esc(q.audioText)}', 1.0)" class="btn-3d shrink-0 w-10 h-10 rounded-xl bg-duo-blue border-b-4 border-duo-blueDark text-white flex items-center justify-center hover:brightness-105" title="聽發音"><i data-lucide="volume-2" class="w-4 h-4"></i></button>` : ''}
+            </div>
+            ${q.coreReading && (!state.hideReading || quiz.checked) ? `<p class="text-sm font-bold text-duo-blue font-jp mt-1">${esc(q.coreReading)}</p>` : ''}
+            ${quiz.checked && q.coreZh ? `<p class="text-xs font-extrabold text-gray-600 mt-1.5">中文：${esc(q.coreZh)}</p>` : (q.coreZh ? `<details class="mt-2 inline-block"><summary class="text-xs font-extrabold text-pink-700 cursor-pointer select-none">💡 看提示</summary><p class="text-xs font-bold text-gray-600 mt-1">${esc(q.coreZh)}</p></details>` : '')}
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            ${q.options.map((opt, idx) => {
+              const isSelected = quiz.selectedOption === opt;
+              let cls = 'bg-white border-duo-border hover:bg-gray-50 text-gray-800';
+              if (quiz.checked) {
+                if (opt === q.answer) cls = 'bg-emerald-50 border-duo-green text-emerald-800';
+                else if (isSelected) cls = 'bg-red-50 border-duo-red text-duo-red';
+              } else if (isSelected) cls = 'bg-sky-50 border-duo-blue text-sky-800';
+              const subZh = quiz.checked && q.optionMeta && q.optionMeta[opt] ? `<span class="block text-xs font-bold text-gray-500 mt-0.5">${esc(q.optionMeta[opt])}</span>` : '';
+              return `<button ${quiz.checked ? 'disabled' : ''} onclick="selectMcqOption(${idx})" class="btn-3d w-full text-left px-4 py-4 rounded-2xl border-2 border-b-4 font-bold text-base flex items-center gap-3 transition ${cls}">
+                <span class="w-7 h-7 rounded-lg border-2 ${isSelected ? 'border-duo-blue bg-duo-blue text-white' : 'border-gray-300 text-gray-400'} flex items-center justify-center text-xs font-black shrink-0">${idx + 1}</span>
+                <span class="font-jp min-w-0"><span class="block font-black">${esc(opt)}</span>${subZh}</span>
               </button>`;
             }).join('')}
           </div>
@@ -2177,7 +2363,7 @@
       if (!quiz.checked) {
         footer.className = 'border-t-2 border-duo-border bg-white';
         let canCheck = false;
-        if (q.type === 'mcq' || q.type === 'listening') canCheck = Boolean(quiz.selectedOption);
+        if (q.type === 'mcq' || q.type === 'listening' || q.type === 'match') canCheck = Boolean(quiz.selectedOption);
         else if (q.type === 'fill') canCheck = quiz.fillValue.trim().length > 0;
         else if (q.type === 'arrange') canCheck = quiz.arrangedTiles.length > 0;
         else if (q.type === 'speaking') canCheck = quiz.speakingPassed || quiz.speakingHeard.length > 0 || quiz.fillValue.trim().length > 0;
@@ -2348,7 +2534,7 @@
       const lp = getLangProfile();
       const q = quiz.questions[quiz.index];
       let ok = false;
-      if (q.type === 'mcq' || q.type === 'listening') ok = quiz.selectedOption === q.answer;
+      if (q.type === 'mcq' || q.type === 'listening' || q.type === 'match') ok = quiz.selectedOption === q.answer;
       else if (q.type === 'fill') ok = q.answers.some(a => normalizeAns(a) === normalizeAns(quiz.fillValue));
       else if (q.type === 'arrange') ok = normalizeAns(quiz.arrangedTiles.map(t => t.text).join(lp.wordJoiner)) === normalizeAns(q.tiles.join(lp.wordJoiner));
       else if (q.type === 'speaking') {
@@ -2632,65 +2818,78 @@
 
       return [
         // 🔥 連擊神反應（連續答對＆全對）
-        { id: 'combo_3', cat: 'combo', icon: '⚡', title: '欸等等我好像會', cond: '連續答對 3 題', meme: '這題我剛好有印象，先別誇我！', unlocked: agg.maxCombo >= 3, progress: `${Math.min(agg.maxCombo, 3)}/3` },
-        { id: 'combo_5', cat: 'combo', icon: '🧠', title: '歸剛欸這麼順', cond: '連續答對 5 題', meme: '手感熱起來了，連答五題沒在怕', unlocked: agg.maxCombo >= 5, progress: `${Math.min(agg.maxCombo, 5)}/5` },
-        { id: 'combo_10', cat: 'combo', icon: '💅', title: '優雅，實在太優雅', cond: '連續答對 10 題', meme: '單關絲滑無傷，這就是從容不迫', unlocked: agg.maxCombo >= 10, progress: `${Math.min(agg.maxCombo, 10)}/10` },
-        { id: 'combo_20', cat: 'combo', icon: '🔥', title: '我當時害怕極了', cond: '連續答對 20 題', meme: '二十連擊太扯，連我自己都怕', unlocked: agg.maxCombo >= 20, progress: `${Math.min(agg.maxCombo, 20)}/20` },
-        { id: 'combo_35', cat: 'combo', icon: '👑', title: '懂的都懂，不懂的別問', cond: '連續答對 35 題', meme: '這已經不是在刷題，是在秀操作', unlocked: agg.maxCombo >= 35, progress: `${Math.min(agg.maxCombo, 35)}/35` },
-        { id: 'perfect_1', cat: 'combo', icon: '🎯', title: '統統給我一百分', cond: '單場測驗 100% 全對通關', meme: '零失誤！導播請幫我放個煙火', unlocked: agg.perfectSessions >= 1, progress: `${Math.min(agg.perfectSessions, 1)}/1` },
-        { id: 'perfect_5', cat: 'combo', icon: '✨', title: '尊爵不凡全對王', cond: '累計 5 場測驗 100% 全對', meme: '你是把整張試算表背下來了嗎？', unlocked: agg.perfectSessions >= 5, progress: `${Math.min(agg.perfectSessions, 5)}/5` },
-        { id: 'combo_7', cat: 'combo', icon: '🍔', title: '我準備好了！我準備好了！', cond: '連續答對 7 題', meme: '海綿寶寶上工模式全開，連勝擋不住！', unlocked: agg.maxCombo >= 7, progress: `${Math.min(agg.maxCombo, 7)}/7` },
+        { id: 'combo_3', cat: 'combo', icon: '⚡', title: 'YBSG！這手感太扯', cond: '連續答對 3 題', meme: 'やばすぎ！才剛暖身就三連擊，直接封神', unlocked: agg.maxCombo >= 3, progress: `${Math.min(agg.maxCombo, 3)}/3` },
+        { id: 'combo_5', cat: 'combo', icon: '🍔', title: '我準備好了！我準備好了！', cond: '連續答對 5 題', meme: '海綿寶寶上工模式全開，五連勝擋不住！', unlocked: agg.maxCombo >= 5, progress: `${Math.min(agg.maxCombo, 5)}/5` },
+        { id: 'combo_7', cat: 'combo', icon: '🧜‍♀️', title: '閃亮耀眼的愛之雨！', cond: '連續答對 7 題', meme: '七連擊直接開唱！要不要再來一首安可曲？', unlocked: agg.maxCombo >= 7, progress: `${Math.min(agg.maxCombo, 7)}/7` },
+        { id: 'combo_8', cat: 'combo', icon: '👔', title: 'Legen—wait for it—dary!', cond: '連續答對 8 題', meme: 'Barney 舉杯認證：你這波操作實在太傳奇', unlocked: agg.maxCombo >= 8, progress: `${Math.min(agg.maxCombo, 8)}/8` },
+        { id: 'combo_10', cat: 'combo', icon: '🧪', title: 'Bazinga！全都在計算中', cond: '連續答對 10 題', meme: 'Sheldon 式的絕對自信，十連擊毫不意外', unlocked: agg.maxCombo >= 10, progress: `${Math.min(agg.maxCombo, 10)}/10` },
         { id: 'combo_12', cat: 'combo', icon: '💜', title: '腫泡泡公主的戲劇女王', cond: '連續答對 12 題', meme: 'Oh my Glob！看看我這華麗的十二連擊！', unlocked: agg.maxCombo >= 12, progress: `${Math.min(agg.maxCombo, 12)}/12` },
         { id: 'combo_15', cat: 'combo', icon: '🍷', title: '啊，這就是品味！', cond: '連續答對 15 題', meme: '蔡康永點頭認證，小 S 直接起立鼓掌', unlocked: agg.maxCombo >= 15, progress: `${Math.min(agg.maxCombo, 15)}/15` },
+        { id: 'combo_20', cat: 'combo', icon: '🥬', title: '你去坐高麗菜煮蛋那桌', cond: '連續答對 20 題', meme: '二十連擊太聰明，請直接入座生活智慧王 VIP 席', unlocked: agg.maxCombo >= 20, progress: `${Math.min(agg.maxCombo, 20)}/20` },
+        { id: 'combo_25', cat: 'combo', icon: '🐻', title: 'Bears. Beets. Battlestar Galactica.', cond: '連續答對 25 題', meme: 'Dwight 式的極致專注，二十五連擊零失誤', unlocked: agg.maxCombo >= 25, progress: `${Math.min(agg.maxCombo, 25)}/25` },
+        { id: 'combo_35', cat: 'combo', icon: '👑', title: '這波給到ㄅ級分', cond: '連續答對 35 題', meme: '注音評分表最高神級！連對 35 題直接封頂', unlocked: agg.maxCombo >= 35, progress: `${Math.min(agg.maxCombo, 35)}/35` },
+        { id: 'perfect_1', cat: 'combo', icon: '🎵', title: '七彩的微風，輕輕吹拂著臉龐', cond: '單場測驗 100% 全對通關', meme: '滿分通關自帶 BGM，粉紅珍珠音調開唱！', unlocked: agg.perfectSessions >= 1, progress: `${Math.min(agg.perfectSessions, 1)}/1` },
+        { id: 'perfect_2', cat: 'combo', icon: '☕', title: "World's Best Boss", cond: '累計 2 場測驗 100% 全對', meme: '馬克杯是自己買的沒錯，但滿分是真材實料！', unlocked: agg.perfectSessions >= 2, progress: `${Math.min(agg.perfectSessions, 2)}/2` },
         { id: 'perfect_3', cat: 'combo', icon: '🛋️', title: '蔡康永說你很有內涵', cond: '累計 3 場測驗 100% 全對', meme: '這表現可以直接坐上康熙主訪沙發', unlocked: agg.perfectSessions >= 3, progress: `${Math.min(agg.perfectSessions, 3)}/3` },
-        { id: 'perfect_10', cat: 'combo', icon: '💎', title: '這波在第五層', cond: '累計 10 場測驗 100% 全對', meme: '別人在背單字，你已經在大氣層', unlocked: agg.perfectSessions >= 10, progress: `${Math.min(agg.perfectSessions, 10)}/10` },
+        { id: 'perfect_5', cat: 'combo', icon: '🤵', title: 'Suit Up！西裝穿起來', cond: '累計 5 場測驗 100% 全對', meme: '累計五場滿分，今天必須穿西裝來刷題', unlocked: agg.perfectSessions >= 5, progress: `${Math.min(agg.perfectSessions, 5)}/5` },
+        { id: 'perfect_7', cat: 'combo', icon: '📌', title: '脆友會懂的滿分實力', cond: '累計 7 場測驗 100% 全對', meme: '低調刷完七場全對，截圖發串保證被刷「留友看」', unlocked: agg.perfectSessions >= 7, progress: `${Math.min(agg.perfectSessions, 7)}/7` },
+        { id: 'perfect_10', cat: 'combo', icon: '🧬', title: '諾貝爾語言獎得主', cond: '累計 10 場測驗 100% 全對', meme: 'Sheldon 與 Amy 聯名推薦，十場全對太硬核', unlocked: agg.perfectSessions >= 10, progress: `${Math.min(agg.perfectSessions, 10)}/10` },
         { id: 'perfect_15', cat: 'combo', icon: '🎸', title: '艾薇爾搖滾傳奇', cond: '累計 15 場測驗 100% 全對', meme: '酷到不行，把整本題庫當貝斯彈', unlocked: agg.perfectSessions >= 15, progress: `${Math.min(agg.perfectSessions, 15)}/15` },
 
         // 🤡 翻車綜藝區（答錯＆綜藝笑點）
-        { id: 'wrong_1', cat: 'fail', icon: '😅', title: '剛剛手滑不算', cond: '首次答錯題目', meme: '絕對不是不會，是螢幕太滑！', unlocked: agg.totalWrong >= 1, progress: `${Math.min(agg.totalWrong, 1)}/1` },
-        { id: 'wrong_5', cat: 'fail', icon: '🙈', title: '蛤？你說什麼？', cond: '累計答錯 5 題', meme: '聽不懂沒關係，再按一次就懂了', unlocked: agg.totalWrong >= 5, progress: `${Math.min(agg.totalWrong, 5)}/5` },
-        { id: 'wrong_15', cat: 'fail', icon: '💥', title: '確定欸？你再想一下', cond: '累計答錯 15 題', meme: '紅燈一直亮，綜藝節目乾冰要噴出來了', unlocked: agg.totalWrong >= 15, progress: `${Math.min(agg.totalWrong, 15)}/15` },
-        { id: 'wrong_30', cat: 'fail', icon: '🫠', title: '我人沒了', cond: '累計答錯 30 題', meme: '大腦暫時離線，建議先點一杯手搖', unlocked: agg.totalWrong >= 30, progress: `${Math.min(agg.totalWrong, 30)}/30` },
-        { id: 'wrong_60', cat: 'fail', icon: '🪦', title: '謝謝大家我先走了', cond: '累計答錯 60 題', meme: '這題海太深，但我還是會爬起來！', unlocked: agg.totalWrong >= 60, progress: `${Math.min(agg.totalWrong, 60)}/60` },
-        { id: 'wrong_100', cat: 'fail', icon: '🤡', title: '綜藝效果拉滿', cond: '累計答錯 100 題', meme: '全場笑點都靠你撐，越錯越記得牢', unlocked: agg.totalWrong >= 100, progress: `${Math.min(agg.totalWrong, 100)}/100` },
-        { id: 'under50_1', cat: 'fail', icon: '🚑', title: '還沒完！我還能戰', cond: '單場正確率低於 50% 仍撐到完課', meme: '雖然小翻車，但這份毅力必須給推！', unlocked: agg.under50Sessions >= 1, progress: `${Math.min(agg.under50Sessions, 1)}/1` },
-        { id: 'under50_3', cat: 'fail', icon: '🎪', title: '跌倒也要擺 Pose', cond: '累計 3 場低於 50% 仍撐到完課', meme: '沒關係啦，重點是有把這關打完！', unlocked: agg.under50Sessions >= 3, progress: `${Math.min(agg.under50Sessions, 3)}/3` },
+        { id: 'wrong_1', cat: 'fail', icon: '👀', title: '實實，你是不是沒看清楚', cond: '首次答錯題目', meme: '把「寶寶」看成「實實」了吧？再瞄一次題目！', unlocked: agg.totalWrong >= 1, progress: `${Math.min(agg.totalWrong, 1)}/1` },
+        { id: 'wrong_2', cat: 'fail', icon: '😏', title: "That's what she said", cond: '累計答錯 2 題', meme: 'Michael Scott 憋不住笑，這題翻車得很有戲', unlocked: agg.totalWrong >= 2, progress: `${Math.min(agg.totalWrong, 2)}/2` },
         { id: 'wrong_3', cat: 'fail', icon: '⭐', title: '不，這裡是派大星', cond: '累計答錯 3 題', meme: '請問這裡是蟹堡王嗎？不，這裡是派大星！', unlocked: agg.totalWrong >= 3, progress: `${Math.min(agg.totalWrong, 3)}/3` },
+        { id: 'wrong_5', cat: 'fail', icon: '⚡', title: '尬電！怎麼又按錯', cond: '累計答錯 5 題', meme: 'God Damn！手指跟大腦今天沒有同步喔', unlocked: agg.totalWrong >= 5, progress: `${Math.min(agg.totalWrong, 5)}/5` },
+        { id: 'wrong_7', cat: 'fail', icon: '🐚', title: '這題太難，我先變成泡沫', cond: '累計答錯 7 題', meme: '露亞先潛回北太平洋冷靜一下再來戰', unlocked: agg.totalWrong >= 7, progress: `${Math.min(agg.totalWrong, 7)}/7` },
         { id: 'wrong_10', cat: 'fail', icon: '🤨', title: '你今天穿這樣來錄影喔？', cond: '累計答錯 10 題', meme: '小 S 翻白眼：這題也敢選錯？', unlocked: agg.totalWrong >= 10, progress: `${Math.min(agg.totalWrong, 10)}/10` },
+        { id: 'wrong_15', cat: 'fail', icon: '😱', title: 'NO! GOD! PLEASE! NO!', cond: '累計答錯 15 題', meme: 'Michael 看到 Toby 的崩潰程度，大概就跟這題一樣', unlocked: agg.totalWrong >= 15, progress: `${Math.min(agg.totalWrong, 15)}/15` },
+        { id: 'wrong_20', cat: 'fail', icon: '❓', title: '要確欸？我再 ven 一次', cond: '累計答錯 20 題', meme: '你確定要選這個答案嗎？我再 ven 你一次喔', unlocked: agg.totalWrong >= 20, progress: `${Math.min(agg.totalWrong, 20)}/20` },
+        { id: 'wrong_30', cat: 'fail', icon: '🫠', title: '歸剛欸，我直接破防', cond: '累計答錯 30 題', meme: '大腦暫時離線，建議先點一杯手搖壓壓驚', unlocked: agg.totalWrong >= 30, progress: `${Math.min(agg.totalWrong, 30)}/30` },
         { id: 'wrong_45', cat: 'fail', icon: '🎺', title: '美乃滋是不是一種樂器？', cond: '累計答錯 45 題', meme: '辣根醬也不是樂器喔，再仔細想一下！', unlocked: agg.totalWrong >= 45, progress: `${Math.min(agg.totalWrong, 45)}/45` },
+        { id: 'wrong_60', cat: 'fail', icon: '🛋️', title: '那是我的專屬座位！', cond: '累計答錯 60 題', meme: '答錯太多坐立難安，請讓我坐回沙發左邊那個位子', unlocked: agg.totalWrong >= 60, progress: `${Math.min(agg.totalWrong, 60)}/60` },
         { id: 'wrong_80', cat: 'fail', icon: '🦑', title: '章魚哥的厭世凝視', cond: '累計答錯 80 題', meme: '今天不想上班，也不想背單字⋯⋯', unlocked: agg.totalWrong >= 80, progress: `${Math.min(agg.totalWrong, 80)}/80` },
+        { id: 'wrong_100', cat: 'fail', icon: '🤡', title: '這題直接蛋雕', cond: '累計答錯 100 題', meme: '錯到一百題綜藝效果拉滿，但記起來就永遠不會忘', unlocked: agg.totalWrong >= 100, progress: `${Math.min(agg.totalWrong, 100)}/100` },
+        { id: 'under50_1', cat: 'fail', icon: '🏃', title: 'Parkour！極限跑酷完課', cond: '單場正確率低於 50% 仍撐到完課', meme: '雖然一路摔翻，但硬是靠跑酷姿勢衝過終點線！', unlocked: agg.under50Sessions >= 1, progress: `${Math.min(agg.under50Sessions, 1)}/1` },
         { id: 'under50_2', cat: 'fail', icon: '📓', title: '我要撕毀你的筆記本！', cond: '累計 2 場低於 50% 仍撐到完課', meme: '康熙卸妝單元等級的震撼現場', unlocked: agg.under50Sessions >= 2, progress: `${Math.min(agg.under50Sessions, 2)}/2` },
+        { id: 'under50_3', cat: 'fail', icon: '🎺', title: '藍色法國號的執著', cond: '累計 3 場低於 50% 仍撐到完課', meme: '像 Ted 一樣屢敗屢戰，越挫越勇絕不放棄！', unlocked: agg.under50Sessions >= 3, progress: `${Math.min(agg.under50Sessions, 3)}/3` },
         { id: 'under50_5', cat: 'fail', icon: '🍋', title: 'UNACCEPTABLE！（不可原諒！）', cond: '累計 5 場低於 50% 仍撐到完課', meme: '檸檬公爵尖叫中：百萬年地牢！', unlocked: agg.under50Sessions >= 5, progress: `${Math.min(agg.under50Sessions, 5)}/5` },
         { id: 'listening_wrong_3', cat: 'fail', icon: '🙉', title: '葦萱你不要再裝出聽不見的表情好不好', cond: '聽力題累計答錯 3 題', meme: '耳機有戴好嗎？再按一次慢速播放聽看看啦！', unlocked: agg.listeningWrong >= 3, progress: `${Math.min(agg.listeningWrong, 3)}/3` },
         { id: 'listening_wrong_5', cat: 'fail', icon: '🦀', title: '蟹老闆只聽得見錢的聲音', cond: '聽力題累計答錯 5 題', meme: '除了「錢」以外的單字全都聽不進去！', unlocked: agg.listeningWrong >= 5, progress: `${Math.min(agg.listeningWrong, 5)}/5` },
 
         // 💪 刷題肝帝區（累計答對＆完課次數）
-        { id: 'correct_10', cat: 'grind', icon: '🐣', title: '菜鳥報到請多指教', cond: '累計答對 10 題', meme: '萬丈高樓平地起，先收下這十題！', unlocked: agg.totalCorrect >= 10, progress: `${Math.min(agg.totalCorrect, 10)}/10` },
-        { id: 'correct_50', cat: 'grind', icon: '🚀', title: '開始有點東西了喔', cond: '累計答對 50 題', meme: '這個進度看起來很可以！', unlocked: agg.totalCorrect >= 50, progress: `${Math.min(agg.totalCorrect, 50)}/50` },
-        { id: 'correct_100', cat: 'grind', icon: '💯', title: '百題斬達成', cond: '累計答對 100 題', meme: '破百啦！今天可以多喝半杯珍奶', unlocked: agg.totalCorrect >= 100, progress: `${Math.min(agg.totalCorrect, 100)}/100` },
-        { id: 'correct_300', cat: 'grind', icon: '⚡', title: '時間管理大師', cond: '累計答對 300 題', meme: '到底哪來這麼多時間刷題？太強了', unlocked: agg.totalCorrect >= 300, progress: `${Math.min(agg.totalCorrect, 300)}/300` },
-        { id: 'correct_500', cat: 'grind', icon: '🐉', title: '傳說中的語言肝帝', cond: '累計答對 500 題', meme: '五百題只是基本盤，請收下我的膝蓋', unlocked: agg.totalCorrect >= 500, progress: `${Math.min(agg.totalCorrect, 500)}/500` },
-        { id: 'lessons_1', cat: 'grind', icon: '🎉', title: '欸！我居然寫完了', cond: '完成第 1 場測驗', meme: '打開 App 還寫完第一關，已經贏過 80% 的人', unlocked: agg.completedSessions >= 1, progress: `${Math.min(agg.completedSessions, 1)}/1` },
-        { id: 'lessons_10', cat: 'grind', icon: '🔥', title: '滑手機不如刷題', cond: '累計完成 10 場測驗', meme: '戒掉無腦滑廢文，改刷哈士奇學語言！', unlocked: agg.completedSessions >= 10, progress: `${Math.min(agg.completedSessions, 10)}/10` },
+        { id: 'lessons_1', cat: 'grind', icon: '🐣', title: '初級大人報到', cond: '完成第 1 場測驗', meme: '打開 App 還寫完第一關，正式邁向高級大人之路', unlocked: agg.completedSessions >= 1, progress: `${Math.min(agg.completedSessions, 1)}/1` },
+        { id: 'lessons_3', cat: 'grind', icon: '🚪', title: 'Knock Knock Knock, Penny!', cond: '累計完成 3 場測驗', meme: '堅持敲三次門的儀式感，連刷三關超有規律！', unlocked: agg.completedSessions >= 3, progress: `${Math.min(agg.completedSessions, 3)}/3` },
         { id: 'lessons_5', cat: 'grind', icon: '📺', title: '康熙必備通告王', cond: '累計完成 5 場測驗', meme: '通告費領好領滿，幾乎天天來報到', unlocked: agg.completedSessions >= 5, progress: `${Math.min(agg.completedSessions, 5)}/5` },
+        { id: 'lessons_10', cat: 'grind', icon: '🧲', title: '被單字硬控的一天', cond: '累計完成 10 場測驗', meme: '本來只想滑一下手機，結果被刷題硬控十場！', unlocked: agg.completedSessions >= 10, progress: `${Math.min(agg.completedSessions, 10)}/10` },
+        { id: 'lessons_15', cat: 'grind', icon: '☂️', title: '終於等到黃色雨傘', cond: '累計完成 15 場測驗', meme: '走了九季終於遇見真愛，刷完十五關語感大開', unlocked: agg.completedSessions >= 15, progress: `${Math.min(agg.completedSessions, 15)}/15` },
         { id: 'lessons_20', cat: 'grind', icon: '🐶', title: '傑克老兄！數學時間到！', cond: '累計完成 20 場測驗', meme: 'Oh my Glob！這刷題量太數學了吧！', unlocked: agg.completedSessions >= 20, progress: `${Math.min(agg.completedSessions, 20)}/20` },
-        { id: 'lessons_30', cat: 'grind', icon: '🏆', title: '活著就是為了破關', cond: '累計完成 30 場測驗', meme: '三十關達陣，這個堅持度太猛了', unlocked: agg.completedSessions >= 30, progress: `${Math.min(agg.completedSessions, 30)}/30` },
+        { id: 'lessons_30', cat: 'grind', icon: '💼', title: '高級大人修煉完成', cond: '累計完成 30 場測驗', meme: '情緒穩定、準時刷題，三十關達陣的頂級自律！', unlocked: agg.completedSessions >= 30, progress: `${Math.min(agg.completedSessions, 30)}/30` },
+        { id: 'correct_10', cat: 'grind', icon: '👋', title: 'Haaave you met 外語？', cond: '累計答對 10 題', meme: 'Barney 幫你牽線成功，先收下這十題暖身！', unlocked: agg.totalCorrect >= 10, progress: `${Math.min(agg.totalCorrect, 10)}/10` },
+        { id: 'correct_25', cat: 'grind', icon: '🌊', title: '要不要來一首安可曲？', cond: '累計答對 25 題', meme: '累計 25 題答對！海斗在台下幫你拍手', unlocked: agg.totalCorrect >= 25, progress: `${Math.min(agg.totalCorrect, 25)}/25` },
+        { id: 'correct_50', cat: 'grind', icon: '📌', title: '留友看！我已經答對 50 題', cond: '累計答對 50 題', meme: '這進度超有料，值得截圖留給朋友看！', unlocked: agg.totalCorrect >= 50, progress: `${Math.min(agg.totalCorrect, 50)}/50` },
+        { id: 'correct_100', cat: 'grind', icon: '💯', title: 'Dunder Mifflin 年度銷冠', cond: '累計答對 100 題', meme: '破百題斬！Dwight 都不得不服你的業績', unlocked: agg.totalCorrect >= 100, progress: `${Math.min(agg.totalCorrect, 100)}/100` },
+        { id: 'correct_200', cat: 'grind', icon: '💃', title: '全場看我大跳 200 題', cond: '累計答對 200 題', meme: '沒有人能打斷你的節奏，兩百題直接原地大跳！', unlocked: agg.totalCorrect >= 200, progress: `${Math.min(agg.totalCorrect, 200)}/200` },
+        { id: 'correct_300', cat: 'grind', icon: '⚡', title: '室友協議書最高遵守者', cond: '累計答對 300 題', meme: '比 Sheldon 的室友公約還嚴謹，三百題太強了', unlocked: agg.totalCorrect >= 300, progress: `${Math.min(agg.totalCorrect, 300)}/300` },
+        { id: 'correct_500', cat: 'grind', icon: '🐉', title: '阿公 67！五百題傳說', cond: '累計答對 500 題', meme: '雙手上下晃動喊出 67，五百題這成就太魔性！', unlocked: agg.totalCorrect >= 500, progress: `${Math.min(agg.totalCorrect, 500)}/500` },
 
         // 🌟 作息與彩蛋區（通用進度＆特殊習慣）
-        { id: 'early_bird', cat: 'egg', icon: '🌅', title: '晨型人太狠了吧', cond: '早上 5:00～8:59 完成測驗', meme: '大家還在賴床，你已經在背單字了', unlocked: agg.earlyMorningSessions >= 1, progress: agg.earlyMorningSessions >= 1 ? '已達成' : '未解鎖' },
-        { id: 'lunch_break', cat: 'egg', icon: '🍱', title: '午休偷練仔', cond: '中午 12:00～13:59 完成測驗', meme: '配著便當刷一關，效率直接拉滿', unlocked: agg.lunchSessions >= 1, progress: agg.lunchSessions >= 1 ? '已達成' : '未解鎖' },
-        { id: 'late_night', cat: 'egg', icon: '🦉', title: '深夜修仙不睡覺', cond: '晚上 23:00～凌晨 4:59 完成測驗', meme: '半夜不睡覺在學外語，你是真狠人', unlocked: agg.lateNightSessions >= 1, progress: agg.lateNightSessions >= 1 ? '已達成' : '未解鎖' },
-        { id: 'speaking_1', cat: 'egg', icon: '🗣️', title: '嘴砲練習生', cond: '完成一次語音跟讀挑戰', meme: '開口念出來那一刻，語感直接 +100', unlocked: agg.speakingUsed, progress: agg.speakingUsed ? '已達成' : '未解鎖' },
-        { id: 'streak_3', cat: 'egg', icon: '📅', title: '三天打魚沒曬網', cond: '連續學習達 3 天', meme: '撐過三分鐘熱度，正式進入狀態！', unlocked: agg.streak >= 3, progress: `${Math.min(agg.streak, 3)}/3` },
-        { id: 'streak_7', cat: 'egg', icon: '🎖️', title: '一週全勤模範生', cond: '連續學習達 7 天', meme: '連刷七天不斷線，全勤獎頒給你！', unlocked: agg.streak >= 7, progress: `${Math.min(agg.streak, 7)}/7` },
-        { id: 'vocab_50', cat: 'egg', icon: '📖', title: '行動翻譯蒟蒻', cond: '單字庫累計達 50 個單字', meme: '你的腦袋已經開始內建翻譯機了', unlocked: agg.vocabCount >= 50, progress: `${Math.min(agg.vocabCount, 50)}/50` },
-        { id: 'themes_1', cat: 'egg', icon: '🎬', title: '第一季完結撒花', cond: '完整通關任 1 個完整主題', meme: '第一輪收官！下一季繼續追起來', unlocked: agg.completedThemesCount >= 1, progress: `${Math.min(agg.completedThemesCount, 1)}/1` },
+        { id: 'early_bird', cat: 'egg', icon: '🌅', title: '比蟹堡王還早開門', cond: '早上 5:00～8:59 完成測驗', meme: '大家還在賴床，你已經在煎美味蟹堡兼背單字了', unlocked: agg.earlyMorningSessions >= 1, progress: agg.earlyMorningSessions >= 1 ? '已達成' : '未解鎖' },
+        { id: 'lunch_break', cat: 'egg', icon: '🥨', title: '茶水間的 Pretzel Day', cond: '中午 12:00～13:59 完成測驗', meme: '像 Stanley 期待蝴蝶餅一樣期待午休刷一關！', unlocked: agg.lunchSessions >= 1, progress: agg.lunchSessions >= 1 ? '已達成' : '未解鎖' },
+        { id: 'late_night', cat: 'egg', icon: '🍜', title: '凌晨四點的牛肉麵', cond: '晚上 23:00～凌晨 4:59 完成測驗', meme: '半夜不睡覺在刷題，比凌晨四點煮牛肉麵還狠', unlocked: agg.lateNightSessions >= 1, progress: agg.lateNightSessions >= 1 ? '已達成' : '未解鎖' },
         { id: 'late_night_3', cat: 'egg', icon: '🍔', title: '凌晨三點吃美味蟹堡', cond: '累計 3 次深夜（23:00–04:59）完課', meme: '誰會在凌晨三點背單字？喔太好了三點了！', unlocked: agg.lateNightSessions >= 3, progress: `${Math.min(agg.lateNightSessions, 3)}/3` },
-        { id: 'speaking_5', cat: 'egg', icon: '🎤', title: '沈玉琳荒謬大師', cond: '累計完成 5 題語音跟讀', meme: '管他發音怎樣，氣勢先喊出來就對了！', unlocked: agg.speakingCount >= 5, progress: `${Math.min(agg.speakingCount, 5)}/5` },
+        { id: 'speaking_1', cat: 'egg', icon: '🎤', title: '粉色珍珠音調！開唱！', cond: '完成一次語音跟讀挑戰', meme: '開口念出來那一刻，語感直接自帶閃亮特效', unlocked: agg.speakingUsed, progress: agg.speakingUsed ? '已達成' : '未解鎖' },
+        { id: 'speaking_5', cat: 'egg', icon: '🗣️', title: '沈玉琳荒謬大師', cond: '累計完成 5 題語音跟讀', meme: '管他發音怎樣，氣勢先喊出來就對了！', unlocked: agg.speakingCount >= 5, progress: `${Math.min(agg.speakingCount, 5)}/5` },
         { id: 'speaking_10', cat: 'egg', icon: '🤖', title: 'BMO 覺得你很棒', cond: '累計完成 10 題語音跟讀', meme: 'BMO 在螢幕裡為你的發音開心跳舞！', unlocked: agg.speakingCount >= 10, progress: `${Math.min(agg.speakingCount, 10)}/10` },
+        { id: 'streak_3', cat: 'egg', icon: '🐈', title: 'Soft Kitty, Warm Kitty', cond: '連續學習達 3 天', meme: '連續三天穩穩打卡，每天來一關超療癒', unlocked: agg.streak >= 3, progress: `${Math.min(agg.streak, 3)}/3` },
         { id: 'streak_5', cat: 'egg', icon: '🥞', title: '培根煎餅製作大師', cond: '連續學習達 5 天', meme: '做培根煎餅～每天穩穩刷一關超療癒', unlocked: agg.streak >= 5, progress: `${Math.min(agg.streak, 5)}/5` },
+        { id: 'streak_7', cat: 'egg', icon: '🛏️', title: '台灣小被被級的堅持', cond: '連續學習達 7 天', meme: '連刷七天不斷線，跟屋簷小被被一樣守護一被子！', unlocked: agg.streak >= 7, progress: `${Math.min(agg.streak, 7)}/7` },
+        { id: 'streak_14', cat: 'egg', icon: '🍻', title: "MacLaren's 酒吧常客", cond: '連續學習達 14 天', meme: '連來兩週都有你的專屬卡座，大家全認識你了', unlocked: agg.streak >= 14, progress: `${Math.min(agg.streak, 14)}/14` },
+        { id: 'vocab_20', cat: 'egg', icon: '📝', title: '這單字我先蹲一個', cond: '單字庫累計達 20 個單字', meme: '收集滿 20 個單字，留言區排排坐等詞彙量暴漲', unlocked: agg.vocabCount >= 20, progress: `${Math.min(agg.vocabCount, 20)}/20` },
+        { id: 'vocab_50', cat: 'egg', icon: '📖', title: '行動翻譯蒟蒻', cond: '單字庫累計達 50 個單字', meme: '你的腦袋已經開始內建翻譯機了', unlocked: agg.vocabCount >= 50, progress: `${Math.min(agg.vocabCount, 50)}/50` },
         { id: 'vocab_100', cat: 'egg', icon: '🔥', title: '腦裡只剩高級餐飲與呼吸', cond: '單字庫累計達 100 個單字', meme: '其他記憶全部燒掉，只留外語單字！', unlocked: agg.vocabCount >= 100, progress: `${Math.min(agg.vocabCount, 100)}/100` },
-        { id: 'themes_3', cat: 'egg', icon: '🌍', title: '多元宇宙破台王', cond: '完整通關任 3 個不同主題', meme: '不管什麼主題都難不倒你！', unlocked: agg.completedThemesCount >= 3, progress: `${Math.min(agg.completedThemesCount, 3)}/3` }
+        { id: 'themes_1', cat: 'egg', icon: '🎬', title: '第一季完結撒花', cond: '完整通關任 1 個完整主題', meme: '像追完一季神劇一樣過癮，下一季繼續追起來', unlocked: agg.completedThemesCount >= 1, progress: `${Math.min(agg.completedThemesCount, 1)}/1` },
+        { id: 'themes_3', cat: 'egg', icon: '🌈', title: '七大海洋七彩傳說', cond: '完整通關任 3 個不同主題', meme: '完整通關三大主題，七大海洋的語言都難不倒你！', unlocked: agg.completedThemesCount >= 3, progress: `${Math.min(agg.completedThemesCount, 3)}/3` }
       ];
     }
 
@@ -3548,7 +3747,8 @@
               { k: 'listening', l: `🎧 情境聽力題（正常／慢速${lp.name}）` },
               { k: 'speaking', l: `🎙️ 語音跟讀題（${lp.name}麥克風／自檢）` },
               { k: 'fill', l: `✍️ 填空挑戰（${lp.code === 'ja' ? '假名・漢字・拼音' : '語境拼寫・變位・文法'}）` },
-              { k: 'arrange', l: `🧩 語塊造句（${lp.name}拼句重組）` }
+              { k: 'arrange', l: `🧩 語塊造句（${lp.name}拼句重組）` },
+              { k: 'match', l: `🎯 對對碰（核心詞彙關聯配對）` }
             ].map(t => `<label class="flex items-center gap-3 p-2.5 rounded-xl border-2 border-duo-border cursor-pointer hover:bg-gray-50"><input type="checkbox" value="${t.k}" checked class="w-4 h-4 accent-duo-green" /><span class="text-sm font-extrabold text-gray-700">${t.l}</span></label>`).join('')}
           </div>
           <div class="flex items-center justify-between mb-5"><span class="text-sm font-extrabold text-gray-700">題數</span><select id="custom-count" class="px-3 py-1.5 rounded-xl border-2 border-duo-border font-black text-sm"><option value="5">5 題</option><option value="10" selected>10 題（每日標準）</option><option value="15">15 題</option></select></div>
@@ -3761,7 +3961,7 @@
     document.addEventListener('keydown', (e) => {
       if (!quiz) return;
       const q = quiz.questions[quiz.index];
-      if (!quiz.checked && (q.type === 'mcq' || q.type === 'listening') && ['1', '2', '3', '4'].includes(e.key)) {
+      if (!quiz.checked && (q.type === 'mcq' || q.type === 'listening' || q.type === 'match') && ['1', '2', '3', '4'].includes(e.key)) {
         const idx = parseInt(e.key, 10) - 1;
         if (idx < q.options.length) selectMcqOption(idx);
       }
