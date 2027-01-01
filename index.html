@@ -116,6 +116,7 @@
     html.dark .bg-white,
     html.dark .bg-white\/80,
     html.dark .bg-white\/95 { background-color: #1E293B !important; color: #F1F5F9; }
+    html.dark .romaji-blank { background-color: rgba(245, 158, 11, 0.22) !important; color: #FCD34D !important; border-color: #F59E0B !important; }
     html.dark .bg-duo-surface,
     html.dark .bg-gray-50,
     html.dark .bg-gray-50\/70,
@@ -189,6 +190,95 @@
     /* Flashcard flip */
     .fc-card { transition: transform 0.22s ease, box-shadow 0.22s ease; }
     .fc-card:active { transform: scale(0.98); }
+
+    html.dark .hm-lvl-0 { background-color: #1e293b !important; border-color: #334155 !important; }
+    html.dark .hm-lvl-1 { background-color: rgba(16, 185, 129, 0.35) !important; border-color: rgba(16, 185, 129, 0.5) !important; }
+    html.dark .hm-lvl-2 { background-color: rgba(16, 185, 129, 0.65) !important; border-color: rgba(52, 211, 153, 0.7) !important; }
+    html.dark .hm-lvl-3 { background-color: #10b981 !important; border-color: #34d399 !important; }
+
+    /* Silky App-Wide Transitions & Micro-Animations (GPU-composited) */
+    @keyframes viewEnter {
+      0% { opacity: 0; transform: translateY(10px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes quizSlideIn {
+      0% { opacity: 0; transform: translateX(24px) scale(0.99); }
+      100% { opacity: 1; transform: translateX(0) scale(1); }
+    }
+    @keyframes overlaySlideUp {
+      0% { opacity: 0; transform: translateY(28px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes backdropFadeIn {
+      0% { opacity: 0; }
+      100% { opacity: 1; }
+    }
+    @keyframes modalPopIn {
+      0% { opacity: 0; transform: translateY(14px) scale(0.95); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes footerSlideUp {
+      0% { opacity: 0; transform: translateY(14px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes answerPop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.025); }
+      100% { transform: scale(1); }
+    }
+    @keyframes answerShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      45% { transform: translateX(5px); }
+      70% { transform: translateX(-3px); }
+      88% { transform: translateX(2px); }
+    }
+    @keyframes comboPop {
+      0% { transform: scale(0.75); }
+      55% { transform: scale(1.14); }
+      100% { transform: scale(1); }
+    }
+    @keyframes fcFlipIn {
+      0% { opacity: 0.4; transform: perspective(700px) rotateY(12deg) scale(0.97); }
+      100% { opacity: 1; transform: perspective(700px) rotateY(0deg) scale(1); }
+    }
+
+    .anim-view-enter { animation: viewEnter 0.22s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .anim-quiz-slide { animation: quizSlideIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .anim-footer-up { animation: footerSlideUp 0.22s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .anim-answer-pop { animation: answerPop 0.26s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .anim-answer-shake { animation: answerShake 0.32s ease-in-out both; }
+    .anim-combo-pop { animation: comboPop 0.28s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .anim-fc-flip { animation: fcFlipIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+    #quiz-overlay:not(.hidden) { animation: overlaySlideUp 0.26s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    #voice-modal:not(.hidden),
+    #flashcard-modal:not(.hidden),
+    #onboarding-modal:not(.hidden),
+    #custom-quiz-modal:not(.hidden),
+    #app-modal:not(.hidden) { animation: backdropFadeIn 0.18s ease-out both; }
+    #voice-modal:not(.hidden) > div,
+    #flashcard-modal:not(.hidden) > div,
+    #onboarding-modal:not(.hidden) > div,
+    #custom-quiz-modal:not(.hidden) > div,
+    #app-modal:not(.hidden) > div { animation: modalPopIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+    #quiz-progress-bar { transition: width 0.38s cubic-bezier(0.22, 1, 0.36, 1); }
+    .btn-3d { transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), filter 0.15s ease, background-color 0.18s ease, border-color 0.18s ease; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .anim-view-enter, .anim-quiz-slide, .anim-footer-up, .anim-answer-pop,
+      .anim-answer-shake, .anim-combo-pop, .anim-fc-flip,
+      #quiz-overlay:not(.hidden),
+      #voice-modal:not(.hidden), #voice-modal:not(.hidden) > div,
+      #flashcard-modal:not(.hidden), #flashcard-modal:not(.hidden) > div,
+      #onboarding-modal:not(.hidden), #onboarding-modal:not(.hidden) > div,
+      #custom-quiz-modal:not(.hidden), #custom-quiz-modal:not(.hidden) > div,
+      #app-modal:not(.hidden), #app-modal:not(.hidden) > div {
+        animation: none !important;
+      }
+      #quiz-progress-bar, .btn-3d { transition: none !important; }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col md:flex-row">
@@ -227,7 +317,7 @@
           <span id="nav-red-badge" class="ml-auto text-xs font-black px-2 py-0.5 rounded-full bg-red-100 text-duo-red">0</span>
         </button>
         <button data-tab="library" class="nav-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl font-extrabold text-sm border-2 transition-all">
-          <i data-lucide="book-open" class="w-5 h-5"></i><span>圖鑑題庫</span>
+          <i data-lucide="book-open" class="w-5 h-5"></i><span>字典</span>
         </button>
         <button data-tab="achievements" class="nav-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl font-extrabold text-sm border-2 transition-all">
           <i data-lucide="trophy" class="w-5 h-5"></i><span>成就稱號</span>
@@ -278,6 +368,9 @@
           <span id="stat-streak" class="font-black text-duo-orange text-sm">1</span>
           <span class="text-xs font-extrabold text-orange-400">天連勝</span>
         </div>
+        <button id="btn-voice-settings" onclick="openVoiceModal()" class="p-2 rounded-xl border-2 border-duo-border text-gray-500 hover:bg-gray-100 transition" title="語音與語速設定">
+          <i data-lucide="audio-lines" class="w-4 h-4"></i>
+        </button>
         <button id="btn-dark-mode" onclick="toggleDarkMode()" class="p-2 rounded-xl border-2 border-duo-border text-gray-500 hover:bg-gray-100 transition" title="深色模式">
           <i data-lucide="moon" class="w-4 h-4"></i>
         </button>
@@ -301,7 +394,7 @@
       <span id="mobile-red-badge" class="absolute -top-0.5 right-1 text-[10px] font-black px-1.5 rounded-full bg-duo-red text-white">0</span>
     </button>
     <button data-tab="library" class="nav-btn flex flex-col items-center gap-0.5 px-2.5 py-1.5 rounded-xl text-xs font-extrabold">
-      <i data-lucide="book-open" class="w-5 h-5"></i><span>圖鑑</span>
+      <i data-lucide="book-open" class="w-5 h-5"></i><span>字典</span>
     </button>
     <button data-tab="achievements" class="nav-btn flex flex-col items-center gap-0.5 px-2.5 py-1.5 rounded-xl text-xs font-extrabold relative">
       <i data-lucide="trophy" class="w-5 h-5"></i><span>成就</span>
@@ -313,6 +406,20 @@
   </nav>
 
   <!-- Flashcard Modal -->
+  <!-- Voice & Speech Rate Settings Modal -->
+  <div id="voice-modal" class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeVoiceModal()">
+    <div class="bg-white border-2 border-duo-border rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl">
+      <div class="flex items-center justify-between gap-2 mb-4">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">🎙️</span>
+          <h3 class="text-lg font-black text-gray-800">語音與語速設定</h3>
+        </div>
+        <button onclick="closeVoiceModal()" class="p-1.5 rounded-xl text-gray-400 hover:bg-gray-100 hover:text-gray-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div id="voice-modal-body"></div>
+    </div>
+  </div>
+
   <div id="flashcard-modal" class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeFlashcardModal()">
     <div class="bg-white rounded-3xl border-2 border-duo-border max-w-md w-full p-5 sm:p-6 shadow-2xl">
       <div class="flex items-center justify-between mb-4">
@@ -376,7 +483,7 @@
     // 1. MULTI-LANGUAGE PROFILES & EMBEDDED CONFIG
     // =========================================================================
     const PRESET_CLOUD_CONFIG = { targetLang: "ja", gasUrl: "", gasToken: "", langConfigs: {} };
-    const GAS_SCRIPT_SOURCE = "// ============================================================\n// 哈士奇學語言 雙向雲端同步 API（貼到《語言學習紀錄表》Apps Script）\n// 支援日語、英語、韓語、西班牙語、法語、德語等所有目標語言\n// ============================================================\nconst SYNC_TOKEN = ''; // 可選填自訂密碼（例：'my-lang-2026'），留空則不驗證密碼\n\nfunction formatDateCell(val) {\n  if (!val) return '';\n  if (val instanceof Date) {\n    return Utilities.formatDate(val, 'Asia/Taipei', 'yyyy-MM-dd');\n  }\n  const s = String(val).trim();\n  if (/^\\d{4}-\\d{2}-\\d{2}/.test(s)) return s.slice(0, 10);\n  const parsed = new Date(s);\n  if (!isNaN(parsed.getTime())) {\n    return Utilities.formatDate(parsed, 'Asia/Taipei', 'yyyy-MM-dd');\n  }\n  return s.slice(0, 10);\n}\n\nfunction getSrsTierLabel(score) {\n  if (score >= 10) return '已熟記（畢業）';\n  if (score >= 7) return '綠燈（低頻抽查）';\n  if (score >= 4) return '黃燈（中頻複習）';\n  return '紅燈（高頻必考）';\n}\n\nfunction jsonOut(obj) {\n  return ContentService\n    .createTextOutput(JSON.stringify(obj))\n    .setMimeType(ContentService.MimeType.JSON);\n}\n\n// 1. 拉取《語言學習紀錄表》最新題庫與章節 (GET)\nfunction doGet(e) {\n  try {\n    const token = (e && e.parameter && e.parameter.token) ? e.parameter.token : '';\n    if (SYNC_TOKEN && token !== SYNC_TOKEN) {\n      return jsonOut({ ok: false, error: 'Invalid sync token' });\n    }\n    const ss = SpreadsheetApp.getActiveSpreadsheet();\n\n    const readRows = (names, startRow) => {\n      const list = Array.isArray(names) ? names : [names];\n      for (let i = 0; i < list.length; i++) {\n        const sh = ss.getSheetByName(list[i]);\n        if (sh && sh.getLastRow() >= startRow) {\n          return sh.getRange(startRow, 1, sh.getLastRow() - startRow + 1, sh.getLastColumn()).getValues();\n        }\n      }\n      return [];\n    };\n\n    const vocab = readRows(['單字庫', '詞彙庫'], 2)\n      .filter(r => r[1])\n      .map((r, i) => ({\n        id: 'v' + (i + 1),\n        date: formatDateCell(r[0]),\n        jp: String(r[1] || '').trim(),\n        kana: String(r[2] || '').trim(),\n        zh: String(r[3] || '').trim(),\n        pos: String(r[4] || '').trim(),\n        example: String(r[5] || '').trim(),\n        status: String(r[6] || '待複習').trim(),\n        theme: String(r[7] || '').trim(),\n        note: String(r[8] || '').trim()\n      }));\n\n    const grammar = readRows(['語法筆記', '文法筆記'], 2)\n      .filter(r => r[1])\n      .map((r, i) => ({\n        id: 'g' + (i + 1),\n        date: formatDateCell(r[0]),\n        pattern: String(r[1] || '').trim(),\n        structure: String(r[2] || '').trim(),\n        meaning: String(r[3] || '').trim(),\n        example: String(r[4] || '').trim(),\n        status: String(r[5] || '待複習').trim(),\n        theme: String(r[6] || '').trim(),\n        note: String(r[7] || '').trim()\n      }));\n\n    const coreTabs = ['主題課綱總覽', '單字庫', '語法筆記', '弱項與錯題追蹤', '每日測驗紀錄', '教學規範與計分'];\n    const specialTabNames = [\n      '片假名與五十音',\n      '專項強化',\n      '片語與發音',\n      '韓文四十音與發音規則',\n      '動詞變位與發音',\n      '動詞變位與連誦',\n      '格位詞性與變位'\n    ];\n    let detectedSpecialTab = '';\n    for (let i = 0; i < specialTabNames.length; i++) {\n      if (ss.getSheetByName(specialTabNames[i])) { detectedSpecialTab = specialTabNames[i]; break; }\n    }\n    if (!detectedSpecialTab) {\n      const allSheets = ss.getSheets();\n      for (let i = 0; i < allSheets.length; i++) {\n        const sName = allSheets[i].getName();\n        if (coreTabs.indexOf(sName) === -1) { detectedSpecialTab = sName; break; }\n      }\n    }\n    const katakana = readRows(detectedSpecialTab ? [detectedSpecialTab] : specialTabNames, 2)\n      .filter(r => r[3] || r[2])\n      .map((r, i) => ({\n        id: 'k' + (i + 1),\n        date: formatDateCell(r[0]),\n        row: String(r[1] || '').trim(),\n        hira: String(r[2] || '').trim(),\n        kata: String(r[3] || r[2] || '').trim(),\n        romaji: String(r[4] || '').trim(),\n        mnemonic: String(r[5] || '').trim(),\n        loanword: String(r[6] || '').trim(),\n        theme: String(r[7] || '').trim(),\n        note: String(r[8] || '').trim()\n      }));\n\n    const weakPoints = readRows(['弱項與錯題追蹤'], 2)\n      .filter(r => r[3])\n      .map((r, i) => ({\n        id: 'w' + (i + 1),\n        date: formatDateCell(r[0]),\n        source: String(r[1] || '').trim(),\n        category: String(r[2] || '').trim(),\n        content: String(r[3] || '').trim(),\n        score: Number(r[4]) || 0,\n        tier: String(r[5] || '').trim(),\n        status: String(r[6] || '複習中').trim(),\n        theme: String(r[7] || '').trim(),\n        note: String(r[8] || '').trim()\n      }));\n\n    const quizHistory = readRows(['每日測驗紀錄'], 7)\n      .filter(r => r[1])\n      .map(r => ({\n        date: formatDateCell(r[0]),\n        topic: String(r[1] || '').trim(),\n        katakanaUnit: String(r[2] || '').trim(),\n        total: Number(r[3]) || 0,\n        correct: Number(r[4]) || 0,\n        notes: String(r[5] || '').trim(),\n        theme: String(r[6] || '').trim(),\n        cycleStep: String(r[7] || '').trim()\n      }));\n\n    const themes = [];\n    const shThemes = ss.getSheetByName('主題課綱總覽');\n    if (shThemes && shThemes.getLastRow() >= 5) {\n      const tRows = shThemes.getRange(5, 1, shThemes.getLastRow() - 4, Math.min(12, shThemes.getLastColumn())).getValues();\n      for (let i = 0; i < tRows.length; i++) {\n        const code = String(tRows[i][0] || '').trim();\n        if (!code || code === '合計' || code.indexOf('未來多元主題') !== -1) break;\n        if (/^T\\d+/i.test(code)) {\n          themes.push({\n            id: code,\n            name: String(tRows[i][1] || '').trim(),\n            fullLabel: code + '｜' + String(tRows[i][1] || '').trim(),\n            category: String(tRows[i][2] || '').trim(),\n            cycleRule: String(tRows[i][3] || '').trim(),\n            dateRange: String(tRows[i][4] || '').trim(),\n            status: String(tRows[i][5] || '').trim(),\n            focus: String(tRows[i][11] || '').trim()\n          });\n        }\n      }\n    }\n\n    return jsonOut({\n      ok: true,\n      syncedAt: new Date().toISOString(),\n      data: { vocab, grammar, katakana, weakPoints, quizHistory, themes, specialTabName: detectedSpecialTab }\n    });\n  } catch (err) {\n    return jsonOut({ ok: false, error: String(err) });\n  }\n}\n\n// 2. 寫回測驗成績與 SRS 弱項分數 (POST, Content-Type: text/plain)\nfunction doPost(e) {\n  try {\n    const body = JSON.parse(e.postData.contents || '{}');\n    if (SYNC_TOKEN && body.token !== SYNC_TOKEN) {\n      return jsonOut({ ok: false, error: 'Invalid sync token' });\n    }\n    const ss = SpreadsheetApp.getActiveSpreadsheet();\n    const todayStr = Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy-MM-dd HH:mm');\n    // 0. 連動更改或建立「專項強化」分頁名稱\n    if (body.action === 'renameSpecialTab' && body.newTabName) {\n      const cleanName = String(body.newTabName).replace(/[*?:\\/\\\\\\[\\]]/g, '').trim().slice(0, 30);\n      if (!cleanName) return jsonOut({ ok: false, error: '無效的分頁名稱' });\n      const coreTabs = ['主題課綱總覽', '單字庫', '語法筆記', '弱項與錯題追蹤', '每日測驗紀錄', '教學規範與計分'];\n      if (coreTabs.indexOf(cleanName) !== -1) return jsonOut({ ok: false, error: '不可與系統核心分頁同名' });\n      const specialTabNames = ['片假名與五十音', '專項強化', '片語與發音', '韓文四十音與發音規則', '動詞變位與發音', '動詞變位與連誦', '格位詞性與變位'];\n      let targetSh = ss.getSheetByName(cleanName);\n      if (!targetSh) {\n        for (let i = 0; i < specialTabNames.length; i++) {\n          const cand = ss.getSheetByName(specialTabNames[i]);\n          if (cand) { targetSh = cand; break; }\n        }\n      }\n      if (!targetSh) {\n        const allSheets = ss.getSheets();\n        for (let i = 0; i < allSheets.length; i++) {\n          if (coreTabs.indexOf(allSheets[i].getName()) === -1) { targetSh = allSheets[i]; break; }\n        }\n      }\n      if (targetSh) {\n        if (targetSh.getName() !== cleanName) targetSh.setName(cleanName);\n      } else {\n        targetSh = ss.insertSheet(cleanName);\n        targetSh.appendRow(['學習日期', '分類／行別', '對應項／原型', '強化重點', '讀音／拼音', '記憶小訣竅', '高頻範例', '所屬主題']);\n      }\n      return jsonOut({ ok: true, specialTabName: cleanName, renamed: true });\n    }\n\n    let updatedQuizRow = false;\n    let updatedWeakCount = 0;\n\n    // A. 更新「每日測驗紀錄」\n    if (body.session) {\n      const s = body.session;\n      const shQuiz = ss.getSheetByName('每日測驗紀錄');\n      if (shQuiz) {\n        const lastRow = shQuiz.getLastRow();\n        if (lastRow >= 7 && s.sheetTopic) {\n          const vals = shQuiz.getRange(7, 1, lastRow - 6, 6).getValues();\n          for (let i = vals.length - 1; i >= 0; i--) {\n            const rowTopic = String(vals[i][1] || '').trim();\n            if (rowTopic === s.sheetTopic) {\n              const rowNum = 7 + i;\n              const noteText = 'App 完課同步（' + todayStr + '）：得分 ' + s.correct + '/' + s.total + '（' + s.acc + '%，+' + s.xp + ' XP）';\n              shQuiz.getRange(rowNum, 4, 1, 3).setValues([[s.total, s.correct, noteText]]);\n              updatedQuizRow = true;\n              break;\n            }\n          }\n        }\n        if (!updatedQuizRow) {\n          const dateOnly = Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy-MM-dd');\n          shQuiz.appendRow([\n            dateOnly,\n            '[App] ' + (s.title || '自主特訓'),\n            s.katakanaUnit || '多題型混合',\n            s.total,\n            s.correct,\n            'App 完課同步（' + todayStr + '）：得分 ' + s.correct + '/' + s.total + '（' + s.acc + '%，+' + s.xp + ' XP）'\n          ]);\n          updatedQuizRow = true;\n        }\n      }\n    }\n\n    // B. 更新「弱項與錯題追蹤」SRS 分數\n    if (Array.isArray(body.srsUpdates) && body.srsUpdates.length > 0) {\n      const shWeak = ss.getSheetByName('弱項與錯題追蹤');\n      if (shWeak && shWeak.getLastRow() >= 2) {\n        const vals = shWeak.getRange(2, 1, shWeak.getLastRow() - 1, 7).getValues();\n        body.srsUpdates.forEach(u => {\n          for (let i = 0; i < vals.length; i++) {\n            const srcMatch = String(vals[i][1] || '').trim() === String(u.source || '').trim();\n            const contentMatch = String(vals[i][3] || '').trim() === String(u.content || '').trim();\n            if (srcMatch || contentMatch) {\n              const rowNum = 2 + i;\n              const newScore = Math.max(0, Math.min(10, Number(u.newScore)));\n              const tier = getSrsTierLabel(newScore);\n              const status = newScore >= 10 ? '已畢業（App 同步）' : '複習中（App 同步 ' + todayStr + '）';\n              shWeak.getRange(rowNum, 5, 1, 3).setValues([[newScore, tier, status]]);\n              updatedWeakCount++;\n              break;\n            }\n          }\n        });\n      }\n    }\n\n    return jsonOut({\n      ok: true,\n      updatedQuizRow: updatedQuizRow,\n      updatedWeakCount: updatedWeakCount,\n      syncedAt: new Date().toISOString()\n    });\n  } catch (err) {\n    return jsonOut({ ok: false, error: String(err) });\n  }\n}\n";
+    const GAS_SCRIPT_SOURCE = "// ============================================================\n// 哈士奇學語言 雙向雲端同步 API（貼到《語言學習紀錄表》Apps Script）\n// 支援日語、英語、韓語、西班牙語、法語、德語等所有目標語言\n// ============================================================\nconst SYNC_TOKEN = ''; // 可選填自訂密碼（例：'my-lang-2026'），留空則不驗證密碼\n\nfunction formatDateCell(val) {\n  if (!val) return '';\n  if (val instanceof Date) {\n    return Utilities.formatDate(val, 'Asia/Taipei', 'yyyy-MM-dd');\n  }\n  const s = String(val).trim();\n  if (/^\\d{4}-\\d{2}-\\d{2}/.test(s)) return s.slice(0, 10);\n  const parsed = new Date(s);\n  if (!isNaN(parsed.getTime())) {\n    return Utilities.formatDate(parsed, 'Asia/Taipei', 'yyyy-MM-dd');\n  }\n  return s.slice(0, 10);\n}\n\nfunction getSrsTierLabel(score) {\n  if (score >= 10) return '已熟記（畢業）';\n  if (score >= 7) return '綠燈（低頻抽查）';\n  if (score >= 4) return '黃燈（中頻複習）';\n  return '紅燈（高頻必考）';\n}\n\nfunction jsonOut(obj) {\n  return ContentService\n    .createTextOutput(JSON.stringify(obj))\n    .setMimeType(ContentService.MimeType.JSON);\n}\n\n// 1. 拉取《語言學習紀錄表》最新題庫與章節 (GET)\nfunction doGet(e) {\n  try {\n    const token = (e && e.parameter && e.parameter.token) ? e.parameter.token : '';\n    if (SYNC_TOKEN && token !== SYNC_TOKEN) {\n      return jsonOut({ ok: false, error: 'Invalid sync token' });\n    }\n    const ss = SpreadsheetApp.getActiveSpreadsheet();\n\n    const readRows = (names, startRow) => {\n      const list = Array.isArray(names) ? names : [names];\n      for (let i = 0; i < list.length; i++) {\n        const sh = ss.getSheetByName(list[i]);\n        if (sh && sh.getLastRow() >= startRow) {\n          return sh.getRange(startRow, 1, sh.getLastRow() - startRow + 1, sh.getLastColumn()).getValues();\n        }\n      }\n      return [];\n    };\n\n    const vocab = readRows(['單字庫', '詞彙庫'], 2)\n      .filter(r => r[1])\n      .map((r, i) => ({\n        id: 'v' + (i + 1),\n        date: formatDateCell(r[0]),\n        jp: String(r[1] || '').trim(),\n        kana: String(r[2] || '').trim(),\n        zh: String(r[3] || '').trim(),\n        pos: String(r[4] || '').trim(),\n        example: String(r[5] || '').trim(),\n        status: String(r[6] || '待複習').trim(),\n        theme: String(r[7] || '').trim(),\n        note: String(r[8] || '').trim()\n      }));\n\n    const grammar = readRows(['語法筆記', '文法筆記'], 2)\n      .filter(r => r[1])\n      .map((r, i) => ({\n        id: 'g' + (i + 1),\n        date: formatDateCell(r[0]),\n        pattern: String(r[1] || '').trim(),\n        structure: String(r[2] || '').trim(),\n        meaning: String(r[3] || '').trim(),\n        example: String(r[4] || '').trim(),\n        status: String(r[5] || '待複習').trim(),\n        theme: String(r[6] || '').trim(),\n        note: String(r[7] || '').trim()\n      }));\n\n    const coreTabs = ['主題課綱總覽', '單字庫', '語法筆記', '弱項與錯題追蹤', '每日測驗紀錄', '教學規範與計分'];\n    const specialTabNames = [\n      '片假名與五十音',\n      '專項強化',\n      '片語與發音',\n      '韓文四十音與發音規則',\n      '動詞變位與發音',\n      '動詞變位與連誦',\n      '格位詞性與變位'\n    ];\n    let detectedSpecialTab = '';\n    for (let i = 0; i < specialTabNames.length; i++) {\n      if (ss.getSheetByName(specialTabNames[i])) { detectedSpecialTab = specialTabNames[i]; break; }\n    }\n    if (!detectedSpecialTab) {\n      const allSheets = ss.getSheets();\n      for (let i = 0; i < allSheets.length; i++) {\n        const sName = allSheets[i].getName();\n        if (coreTabs.indexOf(sName) === -1) { detectedSpecialTab = sName; break; }\n      }\n    }\n    const katakana = readRows(detectedSpecialTab ? [detectedSpecialTab] : specialTabNames, 2)\n      .filter(r => r[3] || r[2])\n      .map((r, i) => ({\n        id: 'k' + (i + 1),\n        date: formatDateCell(r[0]),\n        row: String(r[1] || '').trim(),\n        hira: String(r[2] || '').trim(),\n        kata: String(r[3] || r[2] || '').trim(),\n        romaji: String(r[4] || '').trim(),\n        mnemonic: String(r[5] || '').trim(),\n        loanword: String(r[6] || '').trim(),\n        theme: String(r[7] || '').trim(),\n        note: String(r[8] || '').trim()\n      }));\n\n    const weakPoints = readRows(['弱項與錯題追蹤'], 2)\n      .filter(r => r[3])\n      .map((r, i) => ({\n        id: 'w' + (i + 1),\n        date: formatDateCell(r[0]),\n        source: String(r[1] || '').trim(),\n        category: String(r[2] || '').trim(),\n        content: String(r[3] || '').trim(),\n        score: Number(r[4]) || 0,\n        tier: String(r[5] || '').trim(),\n        status: String(r[6] || '複習中').trim(),\n        theme: String(r[7] || '').trim(),\n        note: String(r[8] || '').trim()\n      }));\n\n    const quizHistoryRaw = (() => {\n      const sh = ss.getSheetByName('每日測驗紀錄');\n      if (!sh || sh.getLastRow() < 2) return [];\n      const scanRows = Math.min(15, sh.getLastRow());\n      const preview = sh.getRange(1, 1, scanRows, Math.min(8, sh.getLastColumn())).getValues();\n      let startRow = 7;\n      for (let i = 0; i < preview.length; i++) {\n        if (String(preview[i][0] || '').trim() === '日期') { startRow = i + 2; break; }\n      }\n      if (sh.getLastRow() < startRow) return [];\n      return sh.getRange(startRow, 1, sh.getLastRow() - startRow + 1, sh.getLastColumn()).getValues();\n    })();\n    const quizHistory = quizHistoryRaw\n      .filter(r => {\n        const dStr = formatDateCell(r[0]);\n        const tStr = String(r[1] || '').trim();\n        if (!tStr || tStr === '當日主題' || dStr === '日期') return false;\n        if (/^\\d+(\\.\\d+)?$/.test(dStr) && /^\\d+(\\.\\d+)?$/.test(tStr)) return false;\n        return true;\n      })\n      .map(r => ({\n        date: formatDateCell(r[0]),\n        topic: String(r[1] || '').trim(),\n        katakanaUnit: String(r[2] || '').trim(),\n        total: Number(r[3]) || 0,\n        correct: Number(r[4]) || 0,\n        notes: String(r[5] || '').trim(),\n        theme: String(r[6] || '').trim(),\n        cycleStep: String(r[7] || '').trim()\n      }));\n\n    const themes = [];\n    const shThemes = ss.getSheetByName('主題課綱總覽');\n    if (shThemes && shThemes.getLastRow() >= 5) {\n      const tRows = shThemes.getRange(5, 1, shThemes.getLastRow() - 4, Math.min(12, shThemes.getLastColumn())).getValues();\n      for (let i = 0; i < tRows.length; i++) {\n        const code = String(tRows[i][0] || '').trim();\n        if (!code || code === '合計' || code.indexOf('未來多元主題') !== -1) break;\n        if (/^T\\d+/i.test(code)) {\n          themes.push({\n            id: code,\n            name: String(tRows[i][1] || '').trim(),\n            fullLabel: code + '｜' + String(tRows[i][1] || '').trim(),\n            category: String(tRows[i][2] || '').trim(),\n            cycleRule: String(tRows[i][3] || '').trim(),\n            dateRange: String(tRows[i][4] || '').trim(),\n            status: String(tRows[i][5] || '').trim(),\n            focus: String(tRows[i][11] || '').trim()\n          });\n        }\n      }\n    }\n\n    const news = readRows(['新聞資源庫', '時事新聞庫', '新聞資源'], 7)\n      .filter(r => r[1] || r[3])\n      .map((r, i) => ({\n        id: 'n' + (i + 1),\n        date: formatDateCell(r[0]),\n        title: String(r[1] || '').trim(),\n        source: String(r[2] || '').trim(),\n        summaryTarget: String(r[3] || '').trim(),\n        summaryZh: String(r[4] || '').trim(),\n        keywords: String(r[5] || '').trim(),\n        theme: String(r[6] || '').trim()\n      }));\n\n    return jsonOut({\n      ok: true,\n      syncedAt: new Date().toISOString(),\n      data: { vocab, grammar, katakana, weakPoints, quizHistory, themes, news, specialTabName: detectedSpecialTab }\n    });\n  } catch (err) {\n    return jsonOut({ ok: false, error: String(err) });\n  }\n}\n\n// 2. 寫回測驗成績與 SRS 弱項分數 (POST, Content-Type: text/plain)\nfunction doPost(e) {\n  try {\n    const body = JSON.parse(e.postData.contents || '{}');\n    if (SYNC_TOKEN && body.token !== SYNC_TOKEN) {\n      return jsonOut({ ok: false, error: 'Invalid sync token' });\n    }\n    const ss = SpreadsheetApp.getActiveSpreadsheet();\n    const todayStr = Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy-MM-dd HH:mm');\n    // 0. 連動更改或建立「專項強化」分頁名稱\n    if (body.action === 'renameSpecialTab' && body.newTabName) {\n      const cleanName = String(body.newTabName).replace(/[*?:\\/\\\\\\[\\]]/g, '').trim().slice(0, 30);\n      if (!cleanName) return jsonOut({ ok: false, error: '無效的分頁名稱' });\n      const coreTabs = ['主題課綱總覽', '單字庫', '語法筆記', '弱項與錯題追蹤', '每日測驗紀錄', '教學規範與計分'];\n      if (coreTabs.indexOf(cleanName) !== -1) return jsonOut({ ok: false, error: '不可與系統核心分頁同名' });\n      const specialTabNames = ['片假名與五十音', '專項強化', '片語與發音', '韓文四十音與發音規則', '動詞變位與發音', '動詞變位與連誦', '格位詞性與變位'];\n      let targetSh = ss.getSheetByName(cleanName);\n      if (!targetSh) {\n        for (let i = 0; i < specialTabNames.length; i++) {\n          const cand = ss.getSheetByName(specialTabNames[i]);\n          if (cand) { targetSh = cand; break; }\n        }\n      }\n      if (!targetSh) {\n        const allSheets = ss.getSheets();\n        for (let i = 0; i < allSheets.length; i++) {\n          if (coreTabs.indexOf(allSheets[i].getName()) === -1) { targetSh = allSheets[i]; break; }\n        }\n      }\n      if (targetSh) {\n        if (targetSh.getName() !== cleanName) targetSh.setName(cleanName);\n      } else {\n        targetSh = ss.insertSheet(cleanName);\n        targetSh.appendRow(['學習日期', '分類／行別', '對應項／原型', '強化重點', '讀音／拼音', '記憶小訣竅', '高頻範例', '所屬主題']);\n      }\n      return jsonOut({ ok: true, specialTabName: cleanName, renamed: true });\n    }\n\n    let updatedQuizRow = false;\n    let updatedWeakCount = 0;\n\n    // A. 更新「每日測驗紀錄」\n    if (body.session) {\n      const s = body.session;\n      const shQuiz = ss.getSheetByName('每日測驗紀錄');\n      if (shQuiz) {\n        const lastRow = shQuiz.getLastRow();\n        if (lastRow >= 7 && s.sheetTopic) {\n          const vals = shQuiz.getRange(7, 1, lastRow - 6, 6).getValues();\n          for (let i = vals.length - 1; i >= 0; i--) {\n            const rowTopic = String(vals[i][1] || '').trim();\n            if (rowTopic === s.sheetTopic) {\n              const rowNum = 7 + i;\n              const noteText = 'App 完課同步（' + todayStr + '）：得分 ' + s.correct + '/' + s.total + '（' + s.acc + '%，+' + s.xp + ' XP）';\n              shQuiz.getRange(rowNum, 4, 1, 3).setValues([[s.total, s.correct, noteText]]);\n              updatedQuizRow = true;\n              break;\n            }\n          }\n        }\n        if (!updatedQuizRow) {\n          const dateOnly = Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy-MM-dd');\n          shQuiz.appendRow([\n            dateOnly,\n            '[App] ' + (s.title || '自主特訓'),\n            s.katakanaUnit || '多題型混合',\n            s.total,\n            s.correct,\n            'App 完課同步（' + todayStr + '）：得分 ' + s.correct + '/' + s.total + '（' + s.acc + '%，+' + s.xp + ' XP）'\n          ]);\n          updatedQuizRow = true;\n        }\n      }\n    }\n\n    // B. 更新「弱項與錯題追蹤」SRS 分數\n    if (Array.isArray(body.srsUpdates) && body.srsUpdates.length > 0) {\n      const shWeak = ss.getSheetByName('弱項與錯題追蹤');\n      if (shWeak && shWeak.getLastRow() >= 2) {\n        const vals = shWeak.getRange(2, 1, shWeak.getLastRow() - 1, 7).getValues();\n        body.srsUpdates.forEach(u => {\n          for (let i = 0; i < vals.length; i++) {\n            const srcMatch = String(vals[i][1] || '').trim() === String(u.source || '').trim();\n            const contentMatch = String(vals[i][3] || '').trim() === String(u.content || '').trim();\n            if (srcMatch || contentMatch) {\n              const rowNum = 2 + i;\n              const newScore = Math.max(0, Math.min(10, Number(u.newScore)));\n              const tier = getSrsTierLabel(newScore);\n              const status = newScore >= 10 ? '已畢業（App 同步）' : '複習中（App 同步 ' + todayStr + '）';\n              shWeak.getRange(rowNum, 5, 1, 3).setValues([[newScore, tier, status]]);\n              updatedWeakCount++;\n              break;\n            }\n          }\n        });\n      }\n    }\n\n    return jsonOut({\n      ok: true,\n      updatedQuizRow: updatedQuizRow,\n      updatedWeakCount: updatedWeakCount,\n      syncedAt: new Date().toISOString()\n    });\n  } catch (err) {\n    return jsonOut({ ok: false, error: String(err) });\n  }\n}\n";
     const MASCOT_IMG = "data:image/jpeg;base64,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";
     document.querySelectorAll("img[data-mascot]").forEach(el => { el.src = MASCOT_IMG; });
 
@@ -540,32 +647,66 @@
 
     const PROMPT_BUILDER_OPTIONS = {
       goalsByLang: {
-        ja: ['JLPT N5~N4', 'JLPT N3', 'JLPT N2~N1', '日本自由行', '看懂生肉／追劇', '商務職場'],
-        ko: ['TOPIK 初級', 'TOPIK 中高級', '韓國自由行', '追劇／追星', '日常會話'],
-        en: ['TOEIC／檢定', '日常口說', '商務職場', '旅遊自由行', '追劇看電影'],
-        es: ['DELE 檢定', '旅遊自由行', '日常會話', '看懂影劇', '商務職場'],
-        fr: ['DELF 檢定', '旅遊自由行', '日常會話', '看懂影劇', '商務職場'],
-        de: ['歌德檢定', '旅遊自由行', '日常會話', '留學生活', '商務職場']
+        ja: ['五十音強化', 'JLPT N5~N4', 'JLPT N3', 'JLPT N2~N1', '日本旅遊', '日常會話', '商務職場'],
+        ko: ['TOPIK 初級', 'TOPIK 中高級', '韓國旅遊', '日常會話', '商務職場'],
+        en: ['TOEIC／檢定', '日常口說', '出國旅遊', '商務職場', '留學生活'],
+        es: ['DELE 檢定', '旅遊自由行', '日常會話', '商務職場'],
+        fr: ['DELF 檢定', '旅遊自由行', '日常會話', '商務職場'],
+        de: ['歌德檢定', '旅遊自由行', '日常會話', '留學／職場']
       },
-      materials: ['動漫／二次元', '日韓劇／影集', '綜藝節目', '日常口語', '社群流行語', '新聞／Podcast', '商業職場'],
-      focuses: ['高頻單字', '口語縮略', '聽力反應', '文法與句型', '發音與跟讀', '職場敬語'],
-      interests: ['動漫動畫', '戀愛曖昧', 'BL／同人互動', '實況／VTuber', '遊戲電競', '追星應援', '職場吐槽', '推理懸疑', '旅遊美食', '次文化迷因'],
+      themesByLang: {
+        ja: ['動漫動畫', '日劇／電影', '日常口語', '旅遊美食', '社群流行語', '實況／VTuber', '遊戲電競', '戀愛／BL', '推理懸疑', '職場吐槽'],
+        ko: ['韓劇／韓綜', 'K-POP 追星', '日常口語', '韓國美食旅遊', '社群流行語', '戀愛曖昧', '職場吐槽', '推理懸疑'],
+        en: ['美劇／電影', '日常口說', '旅遊美食', '社群流行語', '新聞／Podcast', '職場溝通', '遊戲電競', '推理懸疑'],
+        es: ['西語劇／電影', '拉丁音樂文化', '日常口語', '旅遊美食', '社群流行語', '職場溝通'],
+        fr: ['法劇／電影', '時尚藝術', '日常口語', '美食旅遊', '社群流行語', '職場溝通'],
+        de: ['德劇／電影', '歐洲旅遊美食', '日常口語', '科技時事', '職場溝通', '次文化迷因']
+      },
+      newsSourcesByLang: {
+        ja: ['NHK NEWS WEB EASY', 'Yahoo! JAPAN 新聞', '動漫／遊戲情報（Natalie／Famitsu）', '日本生活趨勢（PR TIMES）'],
+        ko: ['韓聯社／Naver 新聞', '韓娛／K-POP 情報', '韓國旅遊生活趨勢'],
+        en: ['BBC / CNN 國際新聞', 'TechCrunch 科技趨勢', '美劇／電影娛樂情報', '商業職場專欄'],
+        es: ['BBC Mundo 西語新聞', '西班牙／拉美文化生活'],
+        fr: ['RFI 法廣簡易新聞', '法國生活時尚情報'],
+        de: ['DW 德國之聲慢速新聞', '德國科技與生活趨勢']
+      },
       dailyCounts: [5, 10, 15, 20]
     };
 
     function getPromptPrefs(langCode) {
       const code = langCode || state.targetLang || 'ja';
       if (!state.promptPrefs) state.promptPrefs = {};
+      const defaultGoals = PROMPT_BUILDER_OPTIONS.goalsByLang[code] || PROMPT_BUILDER_OPTIONS.goalsByLang.ja;
+      const defaultThemes = PROMPT_BUILDER_OPTIONS.themesByLang[code] || PROMPT_BUILDER_OPTIONS.themesByLang.ja;
+      const defaultNews = PROMPT_BUILDER_OPTIONS.newsSourcesByLang[code] || PROMPT_BUILDER_OPTIONS.newsSourcesByLang.ja;
       if (!state.promptPrefs[code]) {
-        const defaultGoals = PROMPT_BUILDER_OPTIONS.goalsByLang[code] || PROMPT_BUILDER_OPTIONS.goalsByLang.ja;
         state.promptPrefs[code] = {
-          goals: [defaultGoals[defaultGoals.length > 4 ? 4 : 1]],
-          materials: ['日常口語'],
-          focuses: ['高頻單字', '聽力反應'],
-          interests: ['旅遊美食', '社群流行語'],
+          goals: [code === 'ja' ? '日常會話' : (defaultGoals[1] || defaultGoals[0])],
+          themes: defaultThemes.slice(0, 2),
+          newsSources: [defaultNews[0]],
+          enableNews: true,
+          customResource: '',
           customInterest: '',
           dailyCount: 10
         };
+      } else {
+        const p = state.promptPrefs[code];
+        if (!Array.isArray(p.themes) || !p.themes.length) {
+          p.themes = defaultThemes.slice(0, 2);
+        } else {
+          const valid = p.themes.filter(t => defaultThemes.includes(t));
+          p.themes = valid.length ? valid : defaultThemes.slice(0, 2);
+        }
+        if (!Array.isArray(p.goals) || !p.goals.length) {
+          p.goals = [defaultGoals[0]];
+        }
+        if (typeof p.enableNews !== 'boolean') p.enableNews = true;
+        if (!Array.isArray(p.newsSources) || !p.newsSources.length) {
+          p.newsSources = [defaultNews[0]];
+        } else {
+          const validN = p.newsSources.filter(n => defaultNews.includes(n));
+          p.newsSources = validN.length ? validN : [defaultNews[0]];
+        }
       }
       return state.promptPrefs[code];
     }
@@ -600,6 +741,22 @@
       if (pre) pre.textContent = buildGeminiPrompt(state.targetLang);
     }
 
+    function setPromptCustomResource(val) {
+      const prefs = getPromptPrefs(state.targetLang);
+      prefs.customResource = String(val || '');
+      saveState();
+      const pre = document.getElementById('prompt-preview-pre');
+      if (pre) pre.textContent = buildGeminiPrompt(state.targetLang);
+    }
+
+    function togglePromptNews() {
+      const prefs = getPromptPrefs(state.targetLang);
+      prefs.enableNews = !prefs.enableNews;
+      playSfx('tap');
+      saveState();
+      renderDeployView();
+    }
+
     function buildGeminiPrompt(langCode) {
       const code = langCode || state.targetLang || 'ja';
       const lp = getLangProfile(code);
@@ -610,14 +767,11 @@
       const vocabPerDay = Math.max(4, Math.round(dailyCount * 0.6));
       const gramPerDay = Math.max(2, Math.round(dailyCount * 0.3));
       const goalsText = (prefs.goals && prefs.goals.length) ? prefs.goals.join('、') : lp.goalExamples;
-      const materialsText = (prefs.materials && prefs.materials.length) ? prefs.materials.join('、') : lp.materialExamples;
-      const focusesText = (prefs.focuses && prefs.focuses.length) ? prefs.focuses.join('、') : lp.focusExamples;
-      const interestList = [...(prefs.interests || [])];
-      if (prefs.customInterest && prefs.customInterest.trim()) interestList.push(prefs.customInterest.trim());
-      const interestsText = interestList.length ? interestList.join('、') : '日常口語、旅遊美食、流行文化';
-      const hasKanaFocus = code === 'ja' && (prefs.focuses || []).includes('五十音強化');
-      const primaryFocus = (prefs.focuses && prefs.focuses.length) ? prefs.focuses[0] : lp.specialLabel;
-      const tab4Name = hasKanaFocus ? '片假名與五十音' : `專項強化｜${primaryFocus}`;
+      const themeList = [...(prefs.themes || [])];
+      if (prefs.customInterest && prefs.customInterest.trim()) themeList.push(prefs.customInterest.trim());
+      const interestsText = themeList.length ? themeList.join('、') : lp.materialExamples;
+      const hasKanaFocus = code === 'ja' && (prefs.goals || []).includes('五十音強化');
+      const tab4Name = hasKanaFocus ? '片假名與五十音' : lp.specialLabel;
       const tab4Cols = hasKanaFocus
         ? lp.specialTabCols
         : `學習日期｜分類標籤｜對應提示／原型｜強化重點（${lp.vocabColName}）｜${lp.readingLabel}｜記憶與辨析訣竅｜高頻情境範例`;
@@ -627,10 +781,10 @@
 【1. 我的學習目標與偏好】
 - 學習目標語言：${lp.name}（${lp.flag}）
 - 學習目標：${goalsText}
-- 偏好題材：${materialsText}
-- 特別想強化：${focusesText}
-- 興趣與多元主題方向：${interestsText}
+- 興趣與偏好題材：${interestsText}
 - 每日希望題數：${dailyCount} 題
+- 資源搜集來源：${(() => { const nl = [...(prefs.newsSources || [])]; if (prefs.customResource && prefs.customResource.trim()) nl.push(prefs.customResource.trim()); return nl.length ? nl.join('、') : '依目標自動挑選權威媒體'; })()}
+- 時事新聞連動：${prefs.enableNews !== false ? `初始建表時先搜集更新 5 篇與我目標相關的${lp.name}真實時事新聞，隨後每天訓練更新 1～3 篇，並從中萃取關鍵詞與句子加入後續考題` : '暫不啟用'}
 
 【2. 建立《${lp.sheetName}》Google 試算表（精確 7 分頁主題導向架構）】
 請幫我在 Google 雲端硬碟建立一份（或提供可直接匯入 Google 試算表的）名為「${lp.sheetName}」的試算表，務必完整比照以下 **7 個分頁與精確欄位順序**（切勿調換前段欄位順序，供「哈士奇學語言」App 雙向 API 自動讀寫與顯示主題橫幅）：
@@ -652,7 +806,7 @@
    學習日期｜語法句型｜結構拆解｜意思與語感｜情境例句（格式：原文（中文翻譯））｜複習狀態｜所屬主題｜補充註解
    （D 欄「意思與語感」只寫簡短核心中文意思，例：「不負眾望；名副其實」；劇集出處、考點陷阱、使用時機等老師評語一律改放 H 欄「補充註解」）
 
-4. 「${tab4Name}」（A～I 欄，依你勾選的強化方向「${focusesText}」量身客製）：
+4. 「${tab4Name}」（A～I 欄，依你的學習目標「${goalsText}」量身客製）：
    ${tab4Cols}｜所屬主題｜補充註解
    （C 欄請填簡短純中文意思或對應平假名；長篇記憶口訣、發音細節、易錯提醒一律放 F 欄或 I 欄「補充註解」，切勿混進簡短意思）
 
@@ -673,14 +827,25 @@
 7. 「弱項與錯題追蹤」（A～I 欄）：
    首次錯題日期｜來源｜弱項類別｜考點內容與正確解答｜當前熟練分數｜出題頻率級距｜狀態｜所屬主題｜補充註解
 
+8. 「新聞資源庫」（A～G 欄，選填／若已啟用時事新聞連動則必建，供 App 顯示最新時事並自動加入考題）：
+   日期｜新聞標題｜來源/連結｜外語精簡摘要（2～3 句）｜中文大意｜萃取關鍵詞（2～3 個）｜所屬主題
+   （確認我的目標後，**最一開始建表請先搜集更新 5 篇與我目標相關的該語言最新真實新聞**寫入本分頁，隨後**每天自動更新 1～3 篇**，同時將新聞裡的實戰關鍵詞／句型同步收錄進「單字庫／語法庫」，並在後續測驗中作為真實語境考題出現！）
+
 【⚠️ 所有語言通用・嚴格防破題與註解分離鐵律（務必全程遵守）】
 為避免 App 自動出題時出現「題目與選項對不起來」「選項劇透外語答案」或「選項變成長篇筆記」，所有語言（日／英／韓／西／法／德）一律強制遵守：
-1. **意思欄與補充註解徹底分離**：所有分頁的「中文意思／意思與語感」只寫 15 字以內的**純中文核心意思**，**嚴禁**塞入音標（如 /.../）、外語例句、或「TOEIC／JLPT 常考陷阱」「美劇常見」「分享心得必用」等老師評語——這些補充解說**一律獨立寫在最右側「補充註解」欄**（App 只在答題後的解析與圖鑑顯示，絕不會拿來當選擇題選項）。
+1. **意思欄與補充註解徹底分離**：所有分頁的「中文意思／意思與語感」只寫 15 字以內的**純中文核心意思**，**嚴禁**塞入音標（如 /.../）、外語例句、或「TOEIC／JLPT 常考陷阱」「美劇常見」「分享心得必用」等老師評語——這些補充解說**一律獨立寫在最右側「補充註解」欄**（App 只在答題後的解析與字典顯示，絕不會拿來當選擇題選項）。
 2. **例句欄一律「原文（中文翻譯）」**：單字庫、語法筆記、專項強化的例句都必須附上完整中文翻譯，讓 App 能直接出成直覺的例句填空與情境選句型題。
 3. **弱項 D 欄「考點內容與正確解答」嚴格規格化**：
    - 一般單字／句型弱項：只寫「外語詞彙或句型（簡短純中文意思）」（例：virtual（虛擬的）、〜しかない（只好...／別無選擇只能...）），音標、外語例句、解說全放 I 欄「補充註解」。
    - 易混淆對照弱項：統一寫「A vs. B（A 的簡短意思，B 的簡短意思）」（例：live /laɪv/ vs. live /lɪv/（形容詞「現場的／直播的」，動詞「居住」）），筆順或發音解說放 I 欄「補充註解」。
    - 嚴禁只寫 Day 5 Q10 代號，也嚴禁把兩個無關單字的發音規則硬塞在同一格。
+4. **例句必含原詞／縮寫採「全稱 / 縮寫」並列（確保 App 100% 精準語境填空）**：
+   - 口語縮寫與略縮語是實戰重點！若例句使用口語縮寫，B 欄請以「/」同時並列全稱與縮寫（例如韓文「아이스 아메리카노 / 아아」、英文「going to / gonna」、日文「〜ておく / 〜とく」），App 會自動精準挖空例句，且作答輸入全稱或縮寫皆判對。
+   - 一般單字例句務必包含 B 欄該詞（允許自然詞形變化），語法例句務必包含該句型的核心語尾或關鍵結構詞。
+5. **跨主題單字不重複＋專項欄純淨化**：
+   - T01～T10 各主題之間避免重複收錄相同單字，確保對對碰與選擇題干擾項不重疊。
+   - 「${tab4Name}」若為韓文發音規則，E 欄「羅馬拼音」只寫純羅馬拼音（不放「5 core rules」等總結文字），G 欄放純韓文範例詞供語音朗讀；若為英／歐語，C 欄純中文、D 欄純外語表達、G 欄維持「原文（中文翻譯）」。
+   - 「每日測驗紀錄」表頭首欄固定為「日期」，資料列日期統一採「YYYY-MM-DD」格式，絕不混入統計數字列。
 
 【3. 設定每日自動更新邏輯（排程）】
 請幫我建立每天早上 [09:00] 執行的條件式排程（若你沒有內建排程，也請記住以下規則讓我每天喚醒你執行）：
@@ -690,8 +855,9 @@
   2. Day 1～Day 5 圍繞該主題每日安排 **${dailyCount} 題**測驗（至少 ${vocabPerDay} 個該主題高頻單字、${gramPerDay} 個語法、${hasKanaFocus ? '5' : '3～5'} 個「${tab4Name}」專項強化，含 ${weakCount} 題紅燈弱項重考）；Day 6 固定為該主題的 **${dailyCount} 題總複習**。
   3. 該主題完成 Day 6 總複習後，自動從「主題課綱總覽」的「未來多元主題候選池」開啟下一個不重複的新主題。
   4. 寫入各分頁時，務必在最右側「所屬主題」統一填入「Txx｜主題名稱」，在「每日測驗紀錄」填好題數 ${dailyCount}、備註「待作答後批改」與「週期進度」，並同步更新「主題課綱總覽」狀態。
+  5. 若已啟用時事新聞連動，每日更新時同步於「新聞資源庫」新增 **1～3 篇**該語言最新真實新聞，並將重點詞彙／句型納入後續考題。
 
-請先幫我建立這份完整 7 分頁試算表、填好 10 個多元候選主題與 T01 Day 1 初始題庫，並設定好每日排程！`;
+請先幫我建立這份完整 8 分頁試算表（含新聞資源庫）、填好 10 個多元候選主題、T01 Day 1 初始題庫與 **5 篇初始時事新聞**，並設定好每日排程！`;
     }
 
     function getCacheKeyForLang(langCode) {
@@ -943,6 +1109,9 @@
         muted: false,
         darkMode: false,
         hideReading: false,
+        voicePrefs: {},
+        speechRate: 1.0,
+        fillInputMode: 'chips',
         favorites: [],
         onboarded: false,
         userAvatar: '',
@@ -1001,6 +1170,18 @@
     (APP_DATA.weakPoints || []).forEach(w => {
       if (typeof state.srs[w.source] !== 'number') state.srs[w.source] = w.score;
     });
+
+    let lastAnimatedTab = null;
+    let lastAnimatedQKey = null;
+    let lastAnimatedCombo = 0;
+    let lastFooterAnimKey = null;
+
+    function triggerAnim(el, cls) {
+      if (!el) return;
+      el.classList.remove(cls);
+      void el.offsetWidth;
+      el.classList.add(cls);
+    }
 
     let currentTab = 'learn';
     let radarFilter = 'all';
@@ -1099,7 +1280,11 @@
       }
 
       const rows = (APP_DATA.quizHistory || []).filter(r => {
-        if (!r.topic || r.topic.includes('排程啟動') || r.topic.startsWith('[App]')) return false;
+        const t = String(r.topic || '').trim();
+        const d = String(r.date || '').trim();
+        if (!t || t === '當日主題' || d === '日期' || t.includes('排程啟動') || t.startsWith('[App]')) return false;
+        // Filter out leaked KPI summary rows (e.g. date="150", topic="75")
+        if (/^\d+(\.\d+)?$/.test(d) || /^\d+(\.\d+)?$/.test(t)) return false;
         return true;
       });
 
@@ -1336,6 +1521,56 @@
       }
     }
 
+    const NOVELTY_VOICE_RE = /albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley/i;
+    const PREFERRED_VOICE_NAMES_RE = /kyoko|o-ren|hattori|ava|zoe|samantha|allison|alex|daniel|yuna|sora|meijia|monica|amelie|anna|google/i;
+
+    function scoreVoiceForLang(v, ttsLang) {
+      if (!v || !v.lang) return -999;
+      const vLang = v.lang.toLowerCase().replace('_', '-');
+      const target = String(ttsLang || 'ja-JP').toLowerCase().replace('_', '-');
+      const targetPrefix = target.split('-')[0];
+      if (!vLang.startsWith(targetPrefix)) return -999;
+
+      const name = String(v.name || '');
+      if (NOVELTY_VOICE_RE.test(name)) return -500;
+
+      let score = vLang === target ? 30 : 15;
+      if (/premium|neural|natural|wavenet|chirp/i.test(name)) score += 60;
+      else if (/enhanced|siri/i.test(name)) score += 45;
+      else if (/google/i.test(name)) score += 35;
+      if (PREFERRED_VOICE_NAMES_RE.test(name)) score += 20;
+      if (/compact|eloquence|espeak/i.test(name)) score -= 25;
+      if (v.localService === false && /google|natural|online/i.test(name)) score += 10;
+      return score;
+    }
+
+    function getRankedVoicesForLang(ttsLang) {
+      if (!('speechSynthesis' in window)) return [];
+      const all = window.speechSynthesis.getVoices() || [];
+      return all
+        .map(v => ({ voice: v, score: scoreVoiceForLang(v, ttsLang) }))
+        .filter(x => x.score > -200)
+        .sort((a, b) => b.score - a.score)
+        .map(x => x.voice);
+    }
+
+    function pickBestVoiceForLang(ttsLang, langCode = '') {
+      const ranked = getRankedVoicesForLang(ttsLang);
+      if (!ranked.length) return null;
+      const savedKey = langCode && state.voicePrefs ? state.voicePrefs[langCode] : '';
+      if (savedKey) {
+        const picked = ranked.find(v => v.voiceURI === savedKey || v.name === savedKey);
+        if (picked) return picked;
+      }
+      return ranked[0];
+    }
+
+    function getEffectiveSpeechRate(requestedRate = 1.0) {
+      const base = Number(state.speechRate) || 1.0;
+      if (requestedRate < 0.95) return Math.max(0.55, Math.min(requestedRate, base * 0.8));
+      return Math.max(0.65, Math.min(1.4, base * requestedRate));
+    }
+
     function speakTarget(text, rate = 1.0, onEnd = null) {
       if (!('speechSynthesis' in window)) {
         if (onEnd) onEnd();
@@ -1347,11 +1582,8 @@
         const clean = String(text || '').replace(/（.*?）|\(.*?\)/g, '').replace(/〜/g, '').trim();
         const utter = new SpeechSynthesisUtterance(clean || text);
         utter.lang = lp.ttsLang;
-        utter.rate = rate;
-        const voices = window.speechSynthesis.getVoices();
-        const langPrefix = lp.ttsLang.split('-')[0].toLowerCase();
-        const matchedVoice = voices.find(v => v.lang && v.lang.toLowerCase() === lp.ttsLang.toLowerCase())
-          || voices.find(v => v.lang && v.lang.toLowerCase().startsWith(langPrefix));
+        utter.rate = getEffectiveSpeechRate(rate);
+        const matchedVoice = pickBestVoiceForLang(lp.ttsLang, lp.code);
         if (matchedVoice) utter.voice = matchedVoice;
         if (onEnd) utter.onend = onEnd;
         window.speechSynthesis.speak(utter);
@@ -1367,7 +1599,9 @@
         window.speechSynthesis.cancel();
         const utter = new SpeechSynthesisUtterance(String(text));
         utter.lang = 'zh-TW';
-        utter.rate = 1.05;
+        utter.rate = Math.max(0.85, Math.min(1.25, (Number(state.speechRate) || 1.0) * 1.05));
+        const zhVoice = pickBestVoiceForLang('zh-TW');
+        if (zhVoice) utter.voice = zhVoice;
         let done = false;
         const finish = () => { if (!done) { done = true; if (onEnd) onEnd(); } };
         utter.onend = finish;
@@ -1376,6 +1610,103 @@
         setTimeout(finish, Math.max(2500, String(text).length * 260));
       } catch (e) { if (onEnd) onEnd(); }
     }
+
+    const VOICE_PREVIEW_SAMPLES = {
+      ja: 'こんにちは！今日も一緒に楽しく勉強しましょう。',
+      en: "Hey! Let's practice some natural English together today.",
+      ko: '안녕하세요! 오늘도 재미있게 한국어 공부해 봐요.',
+      es: '¡Hola! Vamos a practicar español juntos hoy.',
+      fr: "Bonjour ! Pratiquons le français ensemble aujourd'hui.",
+      de: 'Hallo! Lass uns heute gemeinsam Deutsch üben.'
+    };
+
+    function openVoiceModal() {
+      const modal = document.getElementById('voice-modal');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      renderVoiceModalBody();
+      lucide.createIcons();
+    }
+
+    function closeVoiceModal() {
+      const modal = document.getElementById('voice-modal');
+      if (modal) modal.classList.add('hidden');
+      if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+    }
+
+    function setPreferredVoice(voiceUri) {
+      if (!state.voicePrefs) state.voicePrefs = {};
+      state.voicePrefs[state.targetLang] = voiceUri || '';
+      saveState();
+      renderVoiceModalBody();
+      previewSelectedVoice();
+    }
+
+    function setSpeechRate(rate) {
+      state.speechRate = Number(rate) || 1.0;
+      saveState();
+      renderVoiceModalBody();
+      previewSelectedVoice();
+    }
+
+    function previewSelectedVoice() {
+      const lp = getLangProfile();
+      const sample = VOICE_PREVIEW_SAMPLES[lp.code] || VOICE_PREVIEW_SAMPLES.ja;
+      speakTarget(sample, 1.0);
+    }
+
+    function renderVoiceModalBody() {
+      const body = document.getElementById('voice-modal-body');
+      if (!body) return;
+      const lp = getLangProfile();
+      const ranked = getRankedVoicesForLang(lp.ttsLang);
+      const savedKey = (state.voicePrefs && state.voicePrefs[lp.code]) || '';
+      const activeAuto = ranked[0] ? ranked[0].name : '系統預設語音';
+      const curRate = Number(state.speechRate) || 1.0;
+      const rateOpts = [
+        { val: 0.75, label: '0.75x 慢速' },
+        { val: 0.9, label: '0.9x 稍慢' },
+        { val: 1.0, label: '1.0x 標準' },
+        { val: 1.15, label: '1.15x 略快' }
+      ];
+      body.innerHTML = `
+        <div class="space-y-4">
+          <div class="bg-duo-surface border-2 border-duo-border rounded-2xl p-3.5">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-xs font-black text-gray-500">${lp.flag} ${lp.name}語音包（各語言獨立記憶）</span>
+              <span class="text-[11px] font-bold text-duo-blue">共 ${ranked.length} 種可用</span>
+            </div>
+            <select onchange="setPreferredVoice(this.value)" class="w-full px-3 py-2.5 rounded-xl border-2 border-duo-border bg-white text-xs sm:text-sm font-bold text-gray-800 focus:outline-none focus:border-duo-blue">
+              <option value="" ${!savedKey ? 'selected' : ''}>✨ 自動挑最自然人聲（目前：${esc(activeAuto)}）</option>
+              ${ranked.map(v => {
+                const key = v.voiceURI || v.name;
+                const badge = /premium|neural|natural/i.test(v.name) ? ' ⭐高音質' : (/enhanced|siri|google/i.test(v.name) ? ' ✨自然' : '');
+                return `<option value="${esc(key)}" ${savedKey === key ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})${badge}</option>`;
+              }).join('')}
+            </select>
+          </div>
+
+          <div>
+            <p class="text-xs font-black text-gray-500 mb-2">⏱️ 預設朗讀語速</p>
+            <div class="grid grid-cols-4 gap-2">
+              ${rateOpts.map(r => `
+                <button type="button" onclick="setSpeechRate(${r.val})" class="btn-3d py-2 rounded-xl border-2 border-b-4 text-xs font-black transition ${Math.abs(curRate - r.val) < 0.02 ? 'bg-duo-blue border-duo-blueDark text-white' : 'bg-white border-duo-border text-gray-600 hover:border-duo-blue'}">${r.label}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <button type="button" onclick="previewSelectedVoice()" class="btn-3d w-full py-3 rounded-2xl bg-duo-green border-b-4 border-duo-greenDark text-white font-black text-sm flex items-center justify-center gap-2 hover:brightness-105">
+            <i data-lucide="volume-2" class="w-4 h-4"></i>🔊 立即試聽目前人聲
+          </button>
+
+          <details class="bg-sky-50 border border-sky-200 rounded-2xl px-3.5 py-2.5 text-xs text-sky-900">
+            <summary class="font-black cursor-pointer">📱 iPhone 免費升級更自然人聲（小撇步）</summary>
+            <p class="font-bold text-sky-800 mt-1.5 leading-relaxed">到 iPhone「設定 ➔ 輔助使用 ➔ 朗讀內容 ➔ 聲音」，把日語（Kyoko / O-Ren）或英語（Ava / Zoe / Samantha）的 <strong>進階版（Enhanced／Premium）</strong> 下載下來，重新打開網頁就能在上方選單挑到更順耳的自然人聲。</p>
+          </details>
+        </div>
+      `;
+      lucide.createIcons();
+    }
     const speakJP = speakTarget;
 
     // =========================================================================
@@ -1383,6 +1714,9 @@
     // =========================================================================
     function esc(s) {
       return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    function escJsAttr(s) {
+      return esc(String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, ' '));
     }
 
     function shuffle(arr) {
@@ -1435,12 +1769,376 @@
     }
 
     // =========================================================================
+    // 5.5 ROMAJI / ROMANIZATION ENGINE (Blank-Safe + Local + Async Kanji Upgrade)
+    // =========================================================================
+    const ROMAJI_CACHE_KEY = 'nihongo_quest_romaji_cache_v1';
+    let romajiCacheMem = null;
+
+    function getRomajiCache() {
+      if (romajiCacheMem) return romajiCacheMem;
+      try {
+        romajiCacheMem = JSON.parse(localStorage.getItem(ROMAJI_CACHE_KEY) || '{}') || {};
+      } catch (e) {
+        romajiCacheMem = {};
+      }
+      return romajiCacheMem;
+    }
+
+    function saveRomajiCache(key, val) {
+      if (!key || !val) return;
+      const cache = getRomajiCache();
+      cache[key] = val;
+      const keys = Object.keys(cache);
+      if (keys.length > 500) {
+        keys.slice(0, keys.length - 450).forEach(k => delete cache[k]);
+      }
+      try { localStorage.setItem(ROMAJI_CACHE_KEY, JSON.stringify(cache)); } catch (e) {}
+    }
+
+    const KANA_DIGRAPHS = {
+      'きゃ':'kya','きゅ':'kyu','きょ':'kyo','しゃ':'sha','しゅ':'shu','しょ':'sho',
+      'ちゃ':'cha','ちゅ':'chu','ちょ':'cho','にゃ':'nya','にゅ':'nyu','にょ':'nyo',
+      'ひゃ':'hya','ひゅ':'hyu','ひょ':'hyo','みゃ':'mya','みゅ':'myu','みょ':'myo',
+      'りゃ':'rya','りゅ':'ryu','りょ':'ryo','ぎゃ':'gya','ぎゅ':'gyu','ぎょ':'gyo',
+      'じゃ':'ja','じゅ':'ju','じょ':'jo','びゃ':'bya','びゅ':'byu','びょ':'byo',
+      'ぴゃ':'pya','ぴゅ':'pyu','ぴょ':'pyo','ふぁ':'fa','ふぃ':'fi','ふぇ':'fe','ふぉ':'fo',
+      'てぃ':'ti','でぃ':'di','とぅ':'tu','どぅ':'du','うぃ':'wi','うぇ':'we','うぉ':'wo',
+      'ゔぁ':'va','ゔぃ':'vi','ゔぇ':'ve','ゔぉ':'vo','しぇ':'she','じぇ':'je','ちぇ':'che',
+      'つぁ':'tsa','つぃ':'tsi','つぇ':'tse','つぉ':'tso','くぁ':'kwa','ぐぁ':'gwa',
+      'てゅ':'tyu','でゅ':'dyu','ふゅ':'fyu','いぇ':'ye'
+    };
+
+    const KANA_SINGLE = {
+      'あ':'a','い':'i','う':'u','え':'e','お':'o',
+      'か':'ka','き':'ki','く':'ku','け':'ke','こ':'ko',
+      'さ':'sa','し':'shi','す':'su','せ':'se','そ':'so',
+      'た':'ta','ち':'chi','つ':'tsu','て':'te','と':'to',
+      'な':'na','に':'ni','ぬ':'nu','ね':'ne','の':'no',
+      'は':'ha','ひ':'hi','ふ':'fu','へ':'he','ほ':'ho',
+      'ま':'ma','み':'mi','む':'mu','め':'me','も':'mo',
+      'や':'ya','ゆ':'yu','よ':'yo',
+      'ら':'ra','り':'ri','る':'ru','れ':'re','ろ':'ro',
+      'わ':'wa','ゐ':'wi','ゑ':'we','を':'o','ん':'n',
+      'が':'ga','ぎ':'gi','ぐ':'gu','げ':'ge','ご':'go',
+      'ざ':'za','じ':'ji','ず':'zu','ぜ':'ze','ぞ':'zo',
+      'だ':'da','ぢ':'ji','づ':'zu','で':'de','ど':'do',
+      'ば':'ba','び':'bi','ぶ':'bu','べ':'be','ぼ':'bo',
+      'ぱ':'pa','ぴ':'pi','ぷ':'pu','ぺ':'pe','ぽ':'po',
+      'ぁ':'a','ぃ':'i','ぅ':'u','ぇ':'e','ぉ':'o',
+      'ゃ':'ya','ゅ':'yu','ょ':'yo','ゎ':'wa','ゔ':'vu'
+    };
+
+    const COMMON_JA_KANJI_KANA = {
+      '雰囲気':'ふんいき','絶対':'ぜったい','裏切り':'うらぎり','裏切':'うらぎ','大丈夫':'だいじょうぶ',
+      '本当':'ほんとう','自分':'じぶん','時間':'じかん','今日':'きょう','明日':'あした','昨日':'きのう',
+      '毎日':'まいにち','毎週':'まいしゅう','今年':'ことし','来年':'らいねん','去年':'きょねん',
+      '友達':'ともだち','仕事':'しごと','勉強':'べんきょう','先生':'せんせい','学生':'がくせい',
+      '気持ち':'きもち','意味':'いみ','言葉':'ことば','問題':'もんだい','最近':'さいきん',
+      '映画':'えいが','音楽':'おんがく','日本':'にほん','東京':'とうきょう','電車':'でんしゃ',
+      '会社':'かいしゃ','学校':'がっこう','部屋':'へや','電話':'でんわ','写真':'しゃしん',
+      '料理':'りょうり','旅行':'りょこう','天気':'てんき','元気':'げんき','大切':'たいせつ',
+      '必要':'ひつよう','特別':'とくべつ','普通':'ふつう','簡単':'かんたん','便利':'べんり',
+      '有名':'ゆうめい','大変':'たいへん','一緒':'いっしょ','一番':'いちばん','全部':'ぜんぶ',
+      '彼女':'かのじょ','皆':'みんな','好き':'すき','嫌い':'きらい','面白い':'おもしろい',
+      '楽しい':'たのしい','嬉しい':'うれしい','悲しい':'かなしい','難しい':'むずかしい',
+      '新しい':'あたらしい','古い':'ふるい','大きい':'おおきい','小さい':'ちいさい',
+      '多い':'おおい','少ない':'すくない','高い':'たかい','安い':'やすい','早い':'はやい','遅い':'おそい',
+      '長い':'ながい','短い':'みじかい','強い':'つよい','弱い':'よわい','近い':'ちかい','遠い':'とおい',
+      '食べる':'たべる','飲む':'のむ','行く':'いく','来る':'くる','見る':'みる','聞く':'きく',
+      '話す':'はなす','読む':'よむ','書く':'かく','買う':'かう','作る':'つくる','使う':'つかう',
+      '持つ':'もつ','待つ':'まつ','帰る':'かえる','思う':'おもう','知る':'しる','分かる':'わかる',
+      '終わる':'おわる','始まる':'はじまる','忘れる':'わすれる','覚える':'おぼえる','出る':'でる','入る':'はいる',
+      '新':'しん','今':'いま','前':'まえ','後':'あと','中':'なか','上':'うえ','下':'した',
+      '人':'ひと','私':'わたし','僕':'ぼく','彼':'かれ','何':'なに','誰':'だれ','時':'とき','所':'ところ',
+      '事':'こと','物':'もの','日':'ひ','年':'とし','月':'つき','方':'かた','気':'き','心':'こころ'
+    };
+
+    function kanaToRomaji(input) {
+      const raw = String(input || '');
+      if (!raw) return '';
+      const chunks = raw.split(/(_{2,})/);
+      return chunks.map(chunk => {
+        if (/^_{2,}$/.test(chunk)) return ' ____ ';
+        let hira = '';
+        for (let i = 0; i < chunk.length; i++) {
+          const code = chunk.charCodeAt(i);
+          if (code >= 0x30A1 && code <= 0x30F6) hira += String.fromCharCode(code - 0x60);
+          else hira += chunk[i];
+        }
+        let out = '';
+        let i = 0;
+        while (i < hira.length) {
+          const ch = hira[i];
+          if (ch === 'っ') {
+            const next2 = hira.slice(i + 1, i + 3);
+            const next1 = hira[i + 1] || '';
+            const nextRom = KANA_DIGRAPHS[next2] || KANA_SINGLE[next1] || '';
+            if (nextRom && /^[bcdfghjklmnpqrstvwxyz]/.test(nextRom)) {
+              out += nextRom.startsWith('ch') ? 't' : nextRom[0];
+            }
+            i += 1;
+            continue;
+          }
+          if (ch === 'ー') {
+            const m = out.match(/[aeiou]$/);
+            if (m) out += m[0];
+            i += 1;
+            continue;
+          }
+          const pair = hira.slice(i, i + 2);
+          if (KANA_DIGRAPHS[pair]) {
+            out += KANA_DIGRAPHS[pair];
+            i += 2;
+            continue;
+          }
+          if (KANA_SINGLE[ch]) {
+            if (ch === 'ん') {
+              const next2 = hira.slice(i + 1, i + 3);
+              const next1 = hira[i + 1] || '';
+              const nextRom = KANA_DIGRAPHS[next2] || KANA_SINGLE[next1] || '';
+              out += (nextRom && /^[aeiouy]/.test(nextRom)) ? "n'" : 'n';
+            } else {
+              out += KANA_SINGLE[ch];
+            }
+            i += 1;
+            continue;
+          }
+          if (ch === '、') { out += ', '; i++; continue; }
+          if (ch === '。') { out += '. '; i++; continue; }
+          if (ch === '！') { out += '! '; i++; continue; }
+          if (ch === '？') { out += '? '; i++; continue; }
+          if (ch === '〜' || ch === '～') { out += '~'; i++; continue; }
+          if (ch === '「' || ch === '」' || ch === '『' || ch === '』') { i++; continue; }
+          out += ch;
+          i += 1;
+        }
+        return out;
+      }).join('').replace(/\s+/g, ' ').replace(/\s+([,.!?])/g, '$1').trim();
+    }
+
+    function kataToHira(input) {
+      let out = '';
+      const s = String(input || '');
+      for (let i = 0; i < s.length; i++) {
+        const code = s.charCodeAt(i);
+        if (code >= 0x30A1 && code <= 0x30F6) out += String.fromCharCode(code - 0x60);
+        else out += s[i];
+      }
+      return out;
+    }
+
+    function isFillAnswerCorrect(q, rawInput) {
+      const lp = getLangProfile();
+      const userNorm = normalizeAns(rawInput);
+      if (!userNorm || !q || !Array.isArray(q.answers)) return false;
+      // Direct normalized match
+      if (q.answers.some(a => normalizeAns(a) === userNorm)) return true;
+      // For katakana/hangul reading drills, do NOT allow copying the prompt script back
+      if (isReadingSpoilerQuestion(q)) return false;
+      if (lp.code === 'ja') {
+        const userHira = normalizeAns(kataToHira(rawInput));
+        const userRom = normalizeAns(kanaToRomaji(rawInput));
+        return q.answers.some(a => {
+          if (!a) return false;
+          if (normalizeAns(kataToHira(a)) === userHira) return true;
+          const ansRom = normalizeAns(localTextToRomaji(a, 'ja').text);
+          if (ansRom && (ansRom === userNorm || (userRom && ansRom === userRom))) return true;
+          return false;
+        });
+      }
+      if (lp.code === 'ko') {
+        const cleanKo = (s) => normalizeAns(String(s || '').replace(/\[[^\]]*\]/g, '').replace(/[-‐‑‒–—]/g, ''));
+        const userClean = cleanKo(rawInput);
+        const userRom = cleanKo(hangulToRomaji(rawInput));
+        return q.answers.some(a => {
+          if (!a) return false;
+          const ansClean = cleanKo(a);
+          const ansRom = cleanKo(hangulToRomaji(a));
+          if (ansClean && (ansClean === userClean || (userRom && ansClean === userRom))) return true;
+          return !!(ansRom && (ansRom === userClean || (userRom && ansRom === userRom)));
+        });
+      }
+      return false;
+    }
+
+    const KO_INITIALS = ['g','kk','n','d','tt','r','m','b','pp','s','ss','','j','jj','ch','k','t','p','h'];
+    const KO_MEDIALS = ['a','ae','ya','yae','eo','e','yeo','ye','o','wa','wae','oe','yo','u','wo','we','wi','yu','eu','ui','i'];
+    const KO_FINALS = ['','k','k','k','n','n','n','t','l','l','l','l','l','l','l','l','m','p','p','t','t','ng','t','t','k','t','p','t'];
+
+    function hangulToRomaji(input) {
+      const raw = String(input || '');
+      if (!raw) return '';
+      return raw.split(/(_{2,})/).map(chunk => {
+        if (/^_{2,}$/.test(chunk)) return ' ____ ';
+        let out = '';
+        for (let i = 0; i < chunk.length; i++) {
+          const code = chunk.charCodeAt(i);
+          if (code >= 0xAC00 && code <= 0xD7A3) {
+            const idx = code - 0xAC00;
+            const ini = Math.floor(idx / 588);
+            const med = Math.floor((idx % 588) / 28);
+            const fin = idx % 28;
+            out += KO_INITIALS[ini] + KO_MEDIALS[med] + KO_FINALS[fin];
+          } else {
+            out += chunk[i];
+          }
+        }
+        return out;
+      }).join('').replace(/\s+/g, ' ').replace(/\s+([,.!?])/g, '$1').trim();
+    }
+
+    function buildVocabKanjiKanaPairs() {
+      const map = { ...COMMON_JA_KANJI_KANA };
+      (APP_DATA.vocab || []).forEach(v => {
+        if (!v || !v.jp || !v.kana) return;
+        const jpMain = String(v.jp).split(/[\/／]/)[0].replace(/[（(][^）)]*[）)]/g, '').trim();
+        const kanaMain = String(v.kana).split(/[\/／]/)[0].replace(/[（(][^）)]*[）)]/g, '').trim();
+        if (jpMain && kanaMain && /[\u4E00-\u9FFF]/.test(jpMain) && /^[\u3040-\u30FFー\s]+$/.test(kanaMain)) {
+          map[jpMain] = kanaMain;
+        }
+      });
+      return Object.entries(map).sort((a, b) => b[0].length - a[0].length);
+    }
+
+    function localTextToRomaji(text, langCode) {
+      const raw = String(text || '').trim();
+      if (!raw) return { text: '', needsUpgrade: false };
+      if (langCode === 'ko') {
+        if (!/[\uAC00-\uD7A3]/.test(raw)) return { text: '', needsUpgrade: false };
+        return { text: hangulToRomaji(raw), needsUpgrade: false };
+      }
+      if (langCode !== 'ja') return { text: '', needsUpgrade: false };
+      if (!/[\u3040-\u30FF\u4E00-\u9FFF]/.test(raw)) return { text: '', needsUpgrade: false };
+
+      const cacheKey = `ja:${raw}`;
+      const cached = getRomajiCache()[cacheKey];
+      if (cached) return { text: cached, needsUpgrade: false };
+
+      const hasKanji = /[\u4E00-\u9FFF]/.test(raw);
+      let working = raw.replace(/[\u4E00-\u9FFF]+[（(]([\u3040-\u30FFー]+)[）)]/g, '$1');
+      const pairs = hasKanji ? buildVocabKanjiKanaPairs() : [];
+      const jaSeg = (typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function')
+        ? new Intl.Segmenter('ja', { granularity: 'word' })
+        : null;
+      working = working.split(/(_{2,})/).map(chunk => {
+        if (/^_{2,}$/.test(chunk)) return chunk;
+        let seg = chunk;
+        if (jaSeg) {
+          const toks = [];
+          for (const s of jaSeg.segment(seg)) {
+            if (s.segment) toks.push(s.segment);
+          }
+          seg = toks.join(' ');
+        }
+        for (const [k, v] of pairs) {
+          if (seg.includes(k)) seg = seg.split(k).join(v);
+        }
+        return seg;
+      }).join('');
+      const rom = kanaToRomaji(working);
+      const stillHasKanji = /[\u4E00-\u9FFF]/.test(rom);
+      return { text: rom, needsUpgrade: hasKanji || stillHasKanji };
+    }
+
+    async function fetchRomajiSegment(seg, langCode) {
+      const clean = String(seg || '').trim();
+      if (!clean) return '';
+      if (!/[\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7A3]/.test(clean)) return clean;
+      const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(langCode)}&tl=en&dt=rm&q=${encodeURIComponent(clean)}`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      if (!Array.isArray(data) || !Array.isArray(data[0])) return '';
+      const pieces = data[0].map(row => (Array.isArray(row) && typeof row[3] === 'string' ? row[3].trim() : '')).filter(Boolean);
+      return pieces.join(' ').trim();
+    }
+
+    async function fetchAccurateRomaji(rawText, langCode) {
+      const raw = String(rawText || '').trim();
+      if (!raw || langCode !== 'ja') return '';
+      const cacheKey = `ja:${raw}`;
+      const cached = getRomajiCache()[cacheKey];
+      if (cached) return cached;
+      // Split strictly around ____ so the blanked answer is NEVER sent or leaked
+      const parts = raw.split(/(_{2,})/);
+      const results = await Promise.all(parts.map(async (part, idx) => {
+        if (/^_{2,}$/.test(part)) return '____';
+        if (!part.trim()) return '';
+        const rom = await fetchRomajiSegment(part, 'ja');
+        if (!rom) return localTextToRomaji(part, 'ja').text;
+        if (idx > 0 && /^_{2,}$/.test(parts[idx - 1])) {
+          return rom.charAt(0).toLowerCase() + rom.slice(1);
+        }
+        return rom;
+      }));
+      const joined = results.filter(Boolean).join(' ')
+        .replace(/\s+/g, ' ')
+        .replace(/\s+([,.!?])/g, '$1')
+        .replace(/([「『])\s*/g, '')
+        .replace(/\s*([」』])/g, '')
+        .trim();
+      if (joined && !/[\u4E00-\u9FFF]/.test(joined)) {
+        saveRomajiCache(cacheKey, joined);
+        return joined;
+      }
+      return '';
+    }
+
+    function isReadingSpoilerQuestion(q) {
+      if (!q) return true;
+      const badge = String(q.badge || '');
+      const prompt = String(q.prompt || q.sentence || '');
+      if (/片假名辨識|韓文發音辨識/.test(badge)) return true;
+      if (/羅馬拼音|平假名|對應的讀音/.test(prompt)) return true;
+      return false;
+    }
+
+    function getQuestionRomajiInfo(q) {
+      const lp = getLangProfile();
+      if (!q || (lp.code !== 'ja' && lp.code !== 'ko')) return { text: '', source: '', needsUpgrade: false };
+      if (isReadingSpoilerQuestion(q)) return { text: '', source: '', needsUpgrade: false };
+      if (q.romaji && !/[\u4E00-\u9FFF]/.test(q.romaji) && !q.romajiNeedsUpgrade) {
+        return { text: q.romaji, source: q.romajiSource || '', needsUpgrade: false };
+      }
+      const source = q.romajiSource || (q.type === 'fill' ? q.sentence : '');
+      if (!source) return { text: q.romaji || '', source: '', needsUpgrade: false };
+      const res = localTextToRomaji(source, lp.code);
+      return { text: res.text, source, needsUpgrade: res.needsUpgrade };
+    }
+
+    function renderRomajiHtml(romajiText) {
+      if (!romajiText) return '';
+      return esc(romajiText).replace(/_{2,}/g, '<span class="romaji-blank inline-block px-1.5 mx-0.5 rounded bg-amber-100 text-amber-800 border-b border-amber-400 text-[11px] font-black leading-tight">____</span>');
+    }
+
+    function scheduleRomajiUpgrade(q, qKey) {
+      const lp = getLangProfile();
+      if (!q || lp.code !== 'ja') return;
+      const info = getQuestionRomajiInfo(q);
+      if (!info.needsUpgrade || !info.source) return;
+      fetchAccurateRomaji(info.source, 'ja').then(upgraded => {
+        if (!upgraded) return;
+        q.romaji = upgraded;
+        q.romajiNeedsUpgrade = false;
+        const curQ = quiz.questions && quiz.questions[quiz.index];
+        const curKey = `${quiz.index}|${quiz.inRetryRound ? 1 : 0}|${curQ ? (curQ.id || '') : ''}`;
+        if (curKey === qKey) {
+          const el = document.getElementById('quiz-prompt-romaji');
+          if (el) el.innerHTML = renderRomajiHtml(upgraded);
+        }
+      }).catch(() => {});
+    }
+
+    // =========================================================================
     // 6. LANGUAGE-ADAPTIVE MULTI-TYPE QUESTION GENERATOR
     // =========================================================================
     function splitExampleParts(example) {
       const s = String(example || '').trim();
       if (!s) return { target: '', zh: '' };
-      // Match trailing parenthesized Chinese translation: "English/JP sentence（中文翻譯）"
+      // Match trailing full-width parenthesized Chinese block (supports nested half-width parens like （句型：-잖아(요)＝...）)
+      const fwMatch = s.match(/^(.*?)\s*（([^（]*[\u4E00-\u9FFF].*)）\s*$/);
+      if (fwMatch && fwMatch[1].trim()) return { target: fwMatch[1].trim(), zh: fwMatch[2].trim() };
+      // Match trailing half-width parenthesized Chinese translation: "English/JP sentence (中文翻譯)"
       const m = s.match(/^(.*?)\s*[（(]([^）)]*[\u4E00-\u9FFF][^）)]*)[）)]\s*$/);
       if (m) return { target: m[1].trim(), zh: m[2].trim() };
       // Match "sentence｜中文翻譯" or "sentence／中文翻譯" when right side is Chinese
@@ -1524,9 +2222,13 @@
     function makeVocabMcq(v) {
       const lp = getLangProfile();
       const distractors = shuffle(APP_DATA.vocab.filter(x => x.jp !== v.jp)).slice(0, 3).map(x => x.zh);
+      const hasLatinKana = lp.code === 'ko' && /[a-zA-Z]/.test(String(v.kana || ''));
+      const vmRomaji = (lp.code === 'ja' && v.kana) ? kanaToRomaji(v.kana) : '';
       return {
         id: 'vm_' + Math.random().toString(36).slice(2, 7), type: 'mcq', badge: `${lp.shortName}單字選擇`,
         prompt: `「${v.jp}」是什麼意思？`,
+        romaji: vmRomaji,
+        romajiSource: (vmRomaji || hasLatinKana) ? '' : ((lp.code === 'ja' || lp.code === 'ko') ? v.jp : ''),
         subPrompt: v.kana && v.kana !== v.jp ? `${lp.readingLabel}：${v.kana}${v.pos ? '｜' + v.pos : ''}` : v.pos,
         audioText: v.jp.split('/')[0].trim(), options: shuffle([v.zh, ...distractors]),
         answer: v.zh, explain: `例句：${v.example}${v.note ? '｜註解：' + v.note : ''}`
@@ -1537,39 +2239,190 @@
       const lp = getLangProfile();
       const distractors = shuffle(APP_DATA.vocab.filter(x => x.jp !== v.jp)).slice(0, 3).map(x => x.zh);
       const exParts = splitExampleParts(v.example);
+      const koHasLatin = lp.code === 'ko' && /[a-zA-Z]/.test(String(v.kana || ''));
       return {
         id: 'vl_' + Math.random().toString(36).slice(2, 7), type: 'listening', scene: `🎧 ${lp.name}情境聽力`,
-        audioText: exParts.target || v.jp, kanaText: `${v.jp}${v.kana && v.kana !== v.jp ? '（' + v.kana + '）' : ''}`, romaji: v.pos,
+        audioText: exParts.target || v.jp, kanaText: `${v.jp}${v.kana && v.kana !== v.jp ? '（' + v.kana + '）' : ''}`,
+        romaji: (lp.code === 'ja' && v.kana) ? kanaToRomaji(v.kana) : ((lp.code === 'ko') ? (koHasLatin ? '' : hangulToRomaji(v.jp)) : v.pos),
         prompt: lp.listenPrompt,
         options: shuffle([v.zh, ...distractors]), answer: v.zh, explain: `完整例句：${v.example}`
       };
     }
 
     function makeVocabSpeaking(v) {
+      const lp = getLangProfile();
       const mainTarget = v.jp.split('/')[0].trim();
       const mainRead = (v.kana || '').split('/')[0].trim();
+      const readAlreadyLatin = /[a-zA-Z]/.test(mainRead);
+      const cleanReadRom = mainRead.replace(/\[[^\]]*\]/g, '').trim();
+      const computedRomaji = readAlreadyLatin
+        ? ''
+        : (mainRead ? (lp.code === 'ja' ? kanaToRomaji(mainRead) : localTextToRomaji(mainRead, lp.code).text) : localTextToRomaji(mainTarget, lp.code).text);
       return {
         id: 'vs_' + Math.random().toString(36).slice(2, 7), type: 'speaking',
-        jp: mainTarget, kana: mainRead !== mainTarget ? mainRead : '', romaji: '', zh: v.zh,
-        accept: [mainTarget, mainRead].filter(Boolean)
+        jp: mainTarget, kana: mainRead !== mainTarget ? mainRead : '',
+        romaji: computedRomaji,
+        romajiSource: (mainRead || readAlreadyLatin) ? '' : mainTarget,
+        zh: v.zh,
+        accept: Array.from(new Set([mainTarget, mainRead, cleanReadRom].filter(Boolean)))
       };
     }
 
     function makeVocabFill(v) {
       const exParts = splitExampleParts(v.example);
-      const core = v.jp.split('/')[0].replace(/（.*?）|\(.*?\)/g, '').trim();
-      if (!core || core.length < 2 || !exParts.target) return null;
-      const re = new RegExp(core.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-      if (!re.test(exParts.target)) return null;
       const lp = getLangProfile();
+      const rawCores = String(v.jp || '').split(/[\/／|｜]/).map(s => s.replace(/（.*?）|\(.*?\)/g, '').trim()).filter(Boolean);
+      const core = rawCores[0] || '';
+      const minLen = (lp.code === 'ja' && /[\u4E00-\u9FFF]/.test(core)) || (lp.code === 'ko' && /[가-힣]/.test(core)) ? 1 : 2;
+      if (!core || core.length < minLen) return null;
+      const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      let matchedText = '';
+      let matchedCore = core;
+      let blankedSentence = '';
+
+      if (exParts.target) {
+        // 1. Try exact match across all slash-separated variants (e.g. "극 E / 극 I")
+        for (const rc of rawCores) {
+          if (!rc) continue;
+          const exactRe = /[a-zA-Z]/.test(rc) ? new RegExp('\\b' + escRe(rc) + '\\b', 'i') : new RegExp(escRe(rc), 'i');
+          const em = exParts.target.match(exactRe);
+          if (em && em[0]) {
+            matchedText = em[0];
+            matchedCore = rc;
+            blankedSentence = exParts.target.replace(em[0], '____');
+            break;
+          }
+        }
+
+        // 2. Korean smart conjugation / contraction / particle-drop matching
+        if (!blankedSentence && lp.code === 'ko') {
+          const candidates = [];
+          for (const rc of rawCores) {
+            if (rc.endsWith('하다') && rc.length >= 3) {
+              const root = rc.slice(0, -2);
+              candidates.push(new RegExp(escRe(root) + '(?:\\s*안\\s*)?[가-힣]{1,4}'));
+            }
+            if (rc.endsWith('다') && rc.length >= 2) {
+              const stem = rc.slice(0, -1);
+              if (stem.length >= 2) candidates.push(new RegExp(escRe(stem) + '[가-힣]{0,4}'));
+              const parts = stem.split(/\s+/);
+              if (parts.length >= 2) {
+                const firstBase = parts[0].replace(/[을를이가은는]$/, '');
+                const lastPart = parts[parts.length - 1];
+                const midParts = parts.slice(1, -1).map(escRe).join('\\s+');
+                const midGap = midParts ? '\\s+(?:[가-힣]+\\s+){0,2}' + midParts + '\\s+' : '\\s+(?:[가-힣]+\\s+){0,1}';
+                if (firstBase.length >= 1 && lastPart.length >= 1) {
+                  candidates.push(new RegExp(escRe(firstBase) + '[을를이가은는]?' + midGap + escRe(lastPart) + '[가-힣]{0,4}'));
+                  if (lastPart.length >= 2) {
+                    candidates.push(new RegExp(escRe(firstBase) + '[을를이가은는]?' + midGap + escRe(lastPart.slice(0, -1)) + '[가-힣]{1,4}'));
+                  } else {
+                    candidates.push(new RegExp(escRe(firstBase) + '[을를이가은는]?' + midGap + '[가-힣]{1,4}'));
+                  }
+                }
+              }
+              // Vowel contraction / irregular stem (e.g. 삐지다->삐진, 웃기다->웃겨, 쓰이다->쓰여요)
+              if (stem.length >= 2 && !/\s/.test(stem)) {
+                candidates.push(new RegExp(escRe(stem.slice(0, -1)) + '[가-힣]{1,4}'));
+              }
+            }
+          }
+          for (const cre of candidates) {
+            const m = exParts.target.match(cre);
+            if (m && m[0] && m[0].length >= 2) {
+              matchedText = m[0];
+              blankedSentence = exParts.target.replace(m[0], '____');
+              break;
+            }
+          }
+        }
+
+        // 3. English smart inflection / irregular / separable phrasal verb matching
+        if (!blankedSentence && lp.code === 'en') {
+          const irregMap = { make: 'made', take: 'took|taken', give: 'gave|given', get: 'got|gotten', go: 'went|gone', come: 'came', run: 'ran', keep: 'kept', hold: 'held', break: 'broke|broken', throw: 'threw|thrown', bring: 'brought', fall: 'fell|fallen', cut: 'cut|cutting', put: 'put|putting', set: 'set|setting', hit: 'hit|hitting', sit: 'sat|sitting', stand: 'stood', speak: 'spoke|spoken', write: 'wrote|written', draw: 'drew|drawn', catch: 'caught', pay: 'paid', say: 'said', tell: 'told', find: 'found', leave: 'left', feel: 'felt', build: 'built', send: 'sent', spend: 'spent', lose: 'lost', meet: 'met', read: 'read', lead: 'led', grow: 'grew|grown', know: 'knew|known', show: 'showed|shown', wear: 'wore|worn', tear: 'tore|torn', bear: 'bore|borne', blow: 'blew|blown', fly: 'flew|flown', medium: 'media', criterion: 'criteria', phenomenon: 'phenomena' };
+          const inflectWord = (w) => {
+            const lw = w.toLowerCase();
+            if (/^(someone|somebody|sb\.?|something|sth\.?|one's)$/i.test(lw)) {
+              return '(?:[a-zA-Z\\u2019\'-]+\\s+){0,3}[a-zA-Z\\u2019\'-]+';
+            }
+            const variants = [escRe(w)];
+            const eStem = lw.endsWith('e') && lw.length > 2 ? lw.slice(0, -1) : lw;
+            const yStem = lw.endsWith('y') && lw.length > 2 ? lw.slice(0, -1) : null;
+            variants.push(escRe(w) + '(?:s|es|ed|d|ing)');
+            if (eStem !== lw) variants.push(escRe(eStem) + '(?:ed|ing|es)');
+            if (yStem) variants.push(escRe(yStem) + '(?:ied|ies)');
+            if (/[aeiou][bcdfgklmnprstvz]$/i.test(lw) && lw.length >= 3) {
+              variants.push(escRe(w) + escRe(w.slice(-1)) + '(?:ed|ing)');
+            }
+            if (irregMap[lw]) variants.push(irregMap[lw]);
+            return '(?:' + variants.join('|') + ')';
+          };
+          for (const rc of rawCores) {
+            const words = rc.split(/\s+/).filter(Boolean);
+            const enCands = [];
+            if (words.length >= 2) {
+              const headPat = inflectWord(words[0]);
+              const restPat = words.slice(1).map(w => /^(someone|somebody|sb\.?|something|sth\.?|one's)$/i.test(w) ? '(?:[a-zA-Z\\u2019\'-]+\\s+){0,3}[a-zA-Z\\u2019\'-]+' : escRe(w)).join('\\s+');
+              enCands.push(new RegExp('\\b' + headPat + '\\s+' + restPat + '\\b', 'i'));
+              enCands.push(new RegExp('\\b' + headPat + '\\s+(?:[a-zA-Z\\u2019\'-]+\\s+){1,4}' + restPat + '\\b', 'i'));
+            } else if (words.length === 1 && words[0].length >= 3) {
+              enCands.push(new RegExp('\\b' + inflectWord(words[0]) + '\\b', 'i'));
+            }
+            for (const cre of enCands) {
+              const m = exParts.target.match(cre);
+              if (m && m[0] && m[0].length >= 2) {
+                matchedText = m[0];
+                matchedCore = rc;
+                blankedSentence = exParts.target.replace(m[0], '____');
+                break;
+              }
+            }
+            if (blankedSentence) break;
+          }
+        }
+      }
+
+      // 4. Universal Tier-2 Fallback (100% fill coverage across all languages without leaking answer)
+      const isDirectFallback = !blankedSentence;
+      if (isDirectFallback) {
+        blankedSentence = `「${v.zh || '此詞彙'}」的${lp.name}說法是 ____`;
+      }
+      const primaryAns = matchedText || matchedCore;
       return {
         id: 'vf_' + Math.random().toString(36).slice(2, 7), type: 'fill',
-        sentence: exParts.target.replace(re, '____'),
-        zh: exParts.zh || v.zh,
+        sentence: blankedSentence,
+        romajiSource: (!isDirectFallback && (lp.code === 'ja' || lp.code === 'ko')) ? blankedSentence : '',
+        zh: isDirectFallback ? (exParts.zh || v.zh) : (exParts.zh || v.zh),
         zhTarget: v.zh || '',
         hint: `詞性：${v.pos || '單字'}｜意思：${v.zh}${v.kana && v.kana !== v.jp ? '（' + lp.readingLabel + '：' + v.kana + '）' : ''}`,
-        answers: [core],
-        displayAnswer: core,
+        answers: (() => {
+          const list = [primaryAns];
+          rawCores.forEach(rc => { if (rc && !list.includes(rc)) list.push(rc); });
+          const rawKanaClean = String(v.kana || '').replace(/\[[^\]]*\]/g, '').replace(/（.*?）|\(.*?\)/g, '').trim();
+          if (rawKanaClean && !list.includes(rawKanaClean)) list.push(rawKanaClean);
+          const kanaParts = String(v.kana || '').split(/[\/／|｜]/).map(s => s.replace(/（.*?）|\(.*?\)/g, '').trim()).filter(Boolean);
+          kanaParts.forEach(k => {
+            if (!list.includes(k)) list.push(k);
+            const strippedBracket = k.replace(/\[[^\]]*\]/g, '').trim();
+            if (strippedBracket && !list.includes(strippedBracket)) list.push(strippedBracket);
+            const insideBracket = (k.match(/\[([^\]]+)\]/) || [])[1];
+            if (insideBracket && !list.includes(insideBracket.trim())) list.push(insideBracket.trim());
+            if (lp.code === 'ja') {
+              const r = kanaToRomaji(k);
+              if (r && !list.includes(r)) list.push(r);
+            }
+          });
+          if (lp.code === 'ja' && !kanaParts.length) {
+            const r = localTextToRomaji(matchedCore, 'ja').text;
+            if (r && !/[\u4E00-\u9FFF]/.test(r) && !list.includes(r)) list.push(r);
+          } else if (lp.code === 'ko') {
+            [primaryAns, ...rawCores].forEach(t => {
+              const r = hangulToRomaji(t);
+              if (r && !list.includes(r)) list.push(r);
+            });
+          }
+          return list;
+        })(),
+        displayAnswer: matchedText && matchedText !== matchedCore ? `${matchedText}（原型：${matchedCore}）` : matchedCore,
         explain: `完整例句：${v.example}`
       };
     }
@@ -1591,6 +2444,7 @@
           return {
             id: 'gm_' + Math.random().toString(36).slice(2, 7), type: 'mcq', badge: `${lp.shortName}語法應用`,
             prompt: `「${blanked}」空格最適合填入哪個句型？`,
+            romajiSource: (lp.code === 'ja' || lp.code === 'ko') ? blanked : '',
             subPrompt: `中文：${exParts.zh}`,
             audioText: '',
             options: shuffle([g.pattern, ...otherPatterns]),
@@ -1623,7 +2477,9 @@
         : '';
       return {
         id: 'gm_' + Math.random().toString(36).slice(2, 7), type: 'mcq', badge: `${lp.shortName}語法選擇`,
-        prompt: `句型「${g.pattern}」最核心的意思或語感是？`, subPrompt: safeSub,
+        prompt: `句型「${g.pattern}」最核心的意思或語感是？`,
+        romajiSource: (lp.code === 'ja' || lp.code === 'ko') ? g.pattern : '',
+        subPrompt: safeSub,
         audioText: exParts.target || g.pattern,
         options: shuffle([cleanAns, ...distractors]), answer: cleanAns,
         explain: `${g.meaning}${g.example ? '｜例句：' + g.example : ''}`
@@ -1695,21 +2551,166 @@
       };
     }
 
+    function extractKoreanGrammarCandidates(pattern) {
+      const raw = String(pattern || '').trim();
+      if (!raw) return [];
+      const pieces = raw.split(/[\/／|｜]|→|->|\bvs\.?\b/i).map(s => s.trim()).filter(Boolean);
+      const out = [];
+      const add = (s) => {
+        const clean = String(s || '').replace(/^[-~〜·•\s]+|[-~〜·•?!？！.\s]+$/g, '').trim();
+        if (clean.length >= 2 && /[가-힣]/.test(clean) && !out.includes(clean)) out.push(clean);
+      };
+      pieces.forEach(p => {
+        add(p.replace(/[()（）]/g, ''));
+        const stripped = p.replace(/\([^)]*\)|（[^）]*）/g, '');
+        add(stripped);
+        const noJamo = stripped.replace(/^[-~〜\s]*[ㄱ-ㅎ]+/, '');
+        add(noJamo);
+        // Strip leading vowel-harmony prefix like 아/어, 았/었, (으)ㄹ
+        const noLead = noJamo.replace(/^(?:아|어|았|었|은|는|을|를)\s*/, '');
+        add(noLead);
+        // Conjugatable endings (싶다->싶, 없다->없, 이다->이, 하다->하, 겠다->겠, 했다->했, 주다->주)
+        [noJamo, noLead].forEach(seg => {
+          const s = seg.replace(/^[-~〜\s]+|[-~〜?!？！.\s]+$/g, '').trim();
+          if (s.endsWith('다') && s.length >= 2) {
+            const stem = s.slice(0, -1).trim();
+            if (stem.length >= 2) add(stem);
+            const words = stem.split(/\s+/);
+            if (words.length >= 2 && words[words.length - 1].length >= 1) add(words[words.length - 1]);
+          }
+        });
+      });
+      return out.sort((a, b) => b.length - a.length);
+    }
+
     function makeGrammarFill(g) {
       const exParts = splitExampleParts(g.example);
-      const core = String(g.pattern || '').split('/')[0].replace(/〜|（.*?）|\(.*?\)/g, '').trim();
-      if (!core || core.length < 2) return null;
-      const re = new RegExp(core.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-      if (!re.test(exParts.target)) return null;
+      const lp = getLangProfile();
+      const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const rawPattern = String(g.pattern || '').trim();
+      if (!rawPattern) return null;
+      let core = rawPattern.split(/[\/／|｜]/)[0].replace(/〜|（.*?）|\(.*?\)/g, '').trim() || rawPattern;
+      let matched = '';
+
+      if (exParts.target) {
+        if (lp.code === 'ko') {
+          const cands = extractKoreanGrammarCandidates(rawPattern);
+          for (const c of cands) {
+            const cre = new RegExp(escRe(c) + '[가-힣]{0,3}');
+            const m = exParts.target.match(cre);
+            if (m && m[0] && m[0].length >= 2) {
+              matched = m[0];
+              core = matched;
+              break;
+            }
+          }
+        } else if (lp.code === 'en') {
+          const pieces = rawPattern.split(/[\/／|｜]|\bvs\.?\b/i).map(s => s.trim()).filter(Boolean);
+          const enCands = [];
+          pieces.forEach(p => {
+            const cleaned = p
+              .replace(/（[^）]*）|\([^)]*\)/g, ' ')
+              .replace(/\s*\+\s*(?:V-ing|V-ed|p\.p\.|V|N|O|S|adj\.?|adv\.?|sb\.?|sth\.?|疑問詞子句|子句|名詞|動詞|形容詞|片語|句型|原形動詞|動名詞|受詞|主詞|對象|時間|地點|助動詞).*/gi, '')
+              .replace(/\b(?:A and B|A to B|A|B)\b/g, ' | ')
+              .replace(/\.{2,}|…/g, ' | ')
+              .replace(/[?!？！,，.]+$/g, '')
+              .trim();
+            cleaned.split('|').map(x => x.trim()).filter(x => x.length >= 3 && /[a-zA-Z]/.test(x)).forEach(frag => {
+              if (!enCands.includes(frag)) enCands.push(frag);
+            });
+          });
+          enCands.sort((a, b) => b.length - a.length);
+          for (const frag of enCands) {
+            const fWords = frag.split(/\s+/).filter(Boolean);
+            const patStr = fWords.map((w, idx) => {
+              const lw = w.toLowerCase();
+              if (lw === 'be') return '(?:am|is|are|was|were|be|been|being)';
+              if (lw === 'have') return '(?:have|has|had|having)';
+              if (lw === 'do') return '(?:do|does|did)';
+              if (lw === 'this' || lw === 'that' || lw === 'the') return '(?:this|that|the)';
+              if (idx === 0 && /^[a-z]+$/i.test(w) && w.length >= 3) {
+                const eS = lw.endsWith('e') ? lw.slice(0, -1) : lw;
+                return '(?:' + escRe(w) + '(?:s|es|ed|d|ing)?|' + escRe(eS) + '(?:ed|ing))';
+              }
+              return escRe(w);
+            }).join('\\s+');
+            const cre = new RegExp('(?:^|\\b)' + patStr + '(?:\\b|$)', 'i');
+            const m = exParts.target.match(cre);
+            if (m && m[0] && m[0].length >= 3) {
+              matched = m[0];
+              core = frag;
+              break;
+            }
+          }
+        } else if (lp.code === 'ja') {
+          const rawParts = [];
+          const parenMatches = [...rawPattern.matchAll(/[（(]([^）)]+)[）)]/g)].map(m => m[1]);
+          const strippedMain = rawPattern.replace(/[（(][^）)]*[）)]/g, '');
+          [...strippedMain.split(/[\/／|｜]/), ...parenMatches.flatMap(p => p.split(/[\/／|｜]/))].forEach(p => {
+            const clean = p.replace(/^[〜~・\s]+|[〜~・\s]+$/g, '').trim();
+            if (clean.length >= 2 && !rawParts.includes(clean)) rawParts.push(clean);
+          });
+          const jaCands = [];
+          rawParts.forEach(p => {
+            jaCands.push(new RegExp(escRe(p)));
+            if (p.endsWith('ている') && p.length >= 4) jaCands.push(new RegExp(escRe(p.slice(0, -3)) + 'て(?:いる|いた|る|た)'));
+            if (p.endsWith('ちゃう') || p.endsWith('じゃう')) jaCands.push(new RegExp(escRe(p.slice(0, -1)) + '[うっいえお][ぁ-ん]{0,2}'));
+            if (p.endsWith('すぎる') && p.length >= 3) jaCands.push(new RegExp(escRe(p.slice(0, -1)) + '(?:る|て|た|ます|ない)'));
+            if (p.endsWith('とく') || p.endsWith('ておく')) jaCands.push(new RegExp(escRe(p.slice(0, -1)) + '(?:く|こう|いた|いて|き)'));
+            if (p.endsWith('だ') && p.length >= 3) jaCands.push(new RegExp(escRe(p.slice(0, -1))));
+          });
+          for (const cre of jaCands) {
+            const m = exParts.target.match(cre);
+            if (m && m[0] && m[0].length >= 2) {
+              matched = m[0];
+              core = matched;
+              break;
+            }
+          }
+        } else {
+          // Spanish, French, German & other languages
+          const cleanCore = core.replace(/^[〜~\-\s]+|[〜~\-\s]+$/g, '').trim();
+          if (cleanCore.length >= 2) {
+            const re = new RegExp(escRe(cleanCore), 'i');
+            const m = exParts.target.match(re);
+            if (m && m[0]) matched = m[0];
+          }
+        }
+      }
+
+      // Universal Tier-2 Fallback (100% grammar fill coverage across all languages)
+      const isDirectFallback = !matched;
+      const blankedSentence = isDirectFallback
+        ? `表達「${g.meaning || '此語感'}」的${lp.name}句型是 ____`
+        : exParts.target.replace(new RegExp(escRe(matched), 'i'), '____');
+      const primaryAns = isDirectFallback ? rawPattern : matched;
+
       return {
         id: 'gf_' + Math.random().toString(36).slice(2, 7),
         type: 'fill',
-        sentence: exParts.target.replace(re, '____'),
-        zh: exParts.zh || g.meaning,
+        sentence: blankedSentence,
+        romajiSource: (!isDirectFallback && (lp.code === 'ja' || lp.code === 'ko')) ? blankedSentence : '',
+        zh: isDirectFallback ? `結構提示：${g.structure || g.meaning}` : (exParts.zh || g.meaning),
         zhTarget: g.meaning || '',
-        hint: `語感提示：${g.meaning}（結構：${g.structure}）`,
-        answers: [core],
-        displayAnswer: core,
+        hint: `語感提示：${g.meaning}${g.structure ? '（結構：' + g.structure + '）' : ''}`,
+        answers: (() => {
+          const list = [primaryAns];
+          if (core && !list.includes(core)) list.push(core);
+          if (rawPattern && !list.includes(rawPattern)) list.push(rawPattern);
+          if (lp.code === 'ja') {
+            [primaryAns, core].forEach(t => {
+              const r = localTextToRomaji(t, 'ja').text;
+              if (r && !/[\u4E00-\u9FFF]/.test(r) && !list.includes(r)) list.push(r);
+            });
+          } else if (lp.code === 'ko') {
+            [primaryAns, core].forEach(t => {
+              const r = hangulToRomaji(t);
+              if (r && !list.includes(r)) list.push(r);
+            });
+          }
+          return list;
+        })(),
+        displayAnswer: isDirectFallback ? rawPattern : (matched !== rawPattern ? `${matched}（句型：${rawPattern}）` : matched),
         explain: `完整句：${g.example}`
       };
     }
@@ -1727,12 +2728,43 @@
         };
       }
       if (lp.specialMode === 'hangul') {
-        const distractors = shuffle(APP_DATA.katakana.filter(x => x.kata !== k.kata)).slice(0, 3).map(x => x.romaji || x.hira);
+        const isRuleExplanation = /[\u4E00-\u9FFF]/.test(String(k.kata || '')) || String(k.kata || '').length > 6;
+        const extractKoAudio = (item) => {
+          const sources = [item.loanword, item.hira, item.kata];
+          for (const srcTxt of sources) {
+            const cleaned = String(srcTxt || '').replace(/\[[^\]]*\]|（[^）]*）|\([^)]*\)/g, ' ');
+            const koWords = cleaned.match(/[가-힣]{2,}(?:\s+[가-힣]+)*/g);
+            if (koWords && koWords.length) return koWords.slice(0, 2).join(', ');
+          }
+          const singleHangul = String(item.hira || item.kata || '').match(/[가-힣ㄱ-ㅎㅏ-ㅣ]+/g);
+          return singleHangul ? singleHangul.slice(0, 3).join(', ') : '';
+        };
+        const koAudio = extractKoAudio(k);
+        if (isRuleExplanation) {
+          // Pronunciation rule / alphabet guide row: k.hira = pattern/letters, k.kata = Chinese explanation, k.loanword = Korean examples
+          const cleanExample = String(k.loanword || '').replace(/\[[^\]]*\]/g, '').trim();
+          const ans = String(k.kata || '').trim();
+          const distractors = Array.from(new Set(
+            shuffle((APP_DATA.katakana || []).filter(x => x.kata && x.kata !== ans && x.hira !== k.hira).map(x => String(x.kata).trim()))
+          )).slice(0, 3);
+          return {
+            id: 'km_' + Math.random().toString(36).slice(2, 7), type: 'mcq', badge: '韓文發音規則',
+            prompt: `韓文發音重點「${k.hira || k.row}」的正確規則是？`,
+            subPrompt: `分類：${k.row}${cleanExample ? '｜範例：' + cleanExample : ''}`,
+            audioText: koAudio,
+            options: shuffle([ans, ...distractors]),
+            answer: ans,
+            explain: `發音：${k.romaji || k.hira}｜訣竅：${k.mnemonic}｜範例：${k.loanword}`
+          };
+        }
         const ans = k.romaji || k.hira;
+        const distractors = Array.from(new Set(
+          shuffle((APP_DATA.katakana || []).filter(x => x.kata !== k.kata).map(x => x.romaji || x.hira).filter(v => v && v !== ans))
+        )).slice(0, 3);
         return {
           id: 'km_' + Math.random().toString(36).slice(2, 7), type: 'mcq', badge: '韓文發音辨識',
-          prompt: `韓文字母／發音規則「${k.kata}」對應的讀音是？`, subPrompt: `分類：${k.row}`,
-          audioText: k.kata, options: shuffle([ans, ...distractors]), answer: ans,
+          prompt: `韓文字母「${k.kata}」對應的讀音是？`, subPrompt: `分類：${k.row}`,
+          audioText: koAudio || k.kata, options: shuffle([ans, ...distractors]), answer: ans,
           explain: `訣竅：${k.mnemonic}｜範例：${k.loanword}`
         };
       }
@@ -1810,6 +2842,32 @@
         };
       }
       if (lp.specialMode === 'hangul') {
+        const isRuleExplanation = /[\u4E00-\u9FFF]/.test(String(k.kata || '')) || String(k.kata || '').length > 6;
+        if (isRuleExplanation) {
+          const rawRom = String(k.romaji || '').trim();
+          // Skip non-pronunciation summary rows (e.g. "5 core rules" or missing Hangul/romaji)
+          const hasHangulTopic = /[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(String(k.hira || ''));
+          if (!rawRom || !hasHangulTopic || /\d|\b(core|rules?|tone|falling|rising)\b/i.test(rawRom)) return null;
+          const cleanExample = String(k.loanword || '').replace(/\[[^\]]*\]/g, '').trim();
+          // Prefer clean Hangul focus label (strip Chinese parentheticals from k.hira)
+          const displayFocus = String(k.hira || '').replace(/（[^）]*）|\([^)]*\)/g, '').trim();
+          const firstKoExample = (cleanExample.split(/[、,，\/]/)[0] || '').replace(/（[^）]*）|\([^)]*\)/g, '').trim();
+          const promptLabel = (displayFocus && !/[\u4E00-\u9FFF]/.test(displayFocus))
+            ? `韓文發音「 ${displayFocus} 」對應的羅馬拼音是 ____`
+            : `韓文範例「 ${firstKoExample || displayFocus} 」對應的羅馬拼音是 ____`;
+          const romParts = rawRom.split(/[\/／,，]/).map(s => s.trim()).filter(Boolean);
+          const primaryRom = romParts[0] || rawRom;
+          const allAnswers = Array.from(new Set([rawRom, ...romParts, ...romParts.map(r => r.replace(/[-\s]/g, ''))].filter(Boolean)));
+          return {
+            id: 'kf_' + Math.random().toString(36).slice(2, 7), type: 'fill',
+            sentence: promptLabel,
+            zh: `規則：${k.kata}${cleanExample ? '｜範例：' + cleanExample : ''}`,
+            hint: `分類：${k.row}（作答後顯示發音訣竅與完整範例）`,
+            answers: allAnswers.length ? allAnswers : [primaryRom],
+            displayAnswer: rawRom,
+            explain: `${k.hira}（${k.row}）＝ ${rawRom}｜訣竅：${k.mnemonic}｜範例：${k.loanword}`
+          };
+        }
         return {
           id: 'kf_' + Math.random().toString(36).slice(2, 7), type: 'fill',
           sentence: `韓文「 ${k.kata} 」對應的羅馬拼音是 ____`,
@@ -2170,7 +3228,16 @@
 
       if (sameGroup.length >= 1 && diffGroup.length >= 3) {
         const partner = shuffle(sameGroup)[0];
-        const dists = shuffle(diffGroup).slice(0, 3);
+        const seenJp = new Set([v.jp, partner.jp]);
+        const dists = [];
+        for (const cand of shuffle(diffGroup)) {
+          if (!seenJp.has(cand.jp)) {
+            seenJp.add(cand.jp);
+            dists.push(cand);
+            if (dists.length === 3) break;
+          }
+        }
+        if (dists.length < 3) return null;
         const optionObjs = shuffle([partner, ...dists]);
         const optionMeta = {};
         optionObjs.forEach(o => { optionMeta[o.jp] = o.zh || ''; });
@@ -2180,6 +3247,7 @@
           date: v.date,
           coreWord: v.jp,
           coreReading: v.kana || '',
+          coreRomaji: (v.kana && /[a-zA-Z]/.test(v.kana)) ? '' : (v.kana ? kanaToRomaji(v.kana) : localTextToRomaji(v.jp, getLangProfile().code).text),
           coreZh: v.zh || '',
           audioText: v.jp.split('/')[0],
           matchModeLabel: '同情境關聯詞',
@@ -2443,8 +3511,15 @@
       const q = quiz.questions[quiz.index];
       document.getElementById('quiz-progress-bar').style.width = Math.round((quiz.index / quiz.questions.length) * 100) + '%';
       const comboPill = document.getElementById('quiz-combo-pill');
-      if (quiz.combo >= 2) { comboPill.classList.remove('hidden'); document.getElementById('quiz-combo-num').textContent = quiz.combo; }
-      else comboPill.classList.add('hidden');
+      if (quiz.combo >= 2) {
+        comboPill.classList.remove('hidden');
+        document.getElementById('quiz-combo-num').textContent = quiz.combo;
+        if (quiz.combo > lastAnimatedCombo) triggerAnim(comboPill, 'anim-combo-pop');
+        lastAnimatedCombo = quiz.combo;
+      } else {
+        comboPill.classList.add('hidden');
+        lastAnimatedCombo = 0;
+      }
 
       const typeMeta = {
         mcq: { label: q.badge || '選擇題', color: 'bg-emerald-100 text-emerald-700' },
@@ -2482,9 +3557,10 @@
               <div class="flex items-start justify-between gap-3">
                 <div>
                   <h2 class="text-lg sm:text-xl font-black text-gray-800 font-jp leading-snug">${esc(q.prompt)}</h2>
+                  ${(() => { const ri = getQuestionRomajiInfo(q); return (ri.text && (!state.hideReading || quiz.checked)) ? `<p id="quiz-prompt-romaji" class="text-xs sm:text-[13px] font-extrabold text-duo-blue tracking-wide mt-1.5 leading-relaxed">${renderRomajiHtml(ri.text)}</p>` : ''; })()}
                   ${q.subPrompt ? `<p class="text-xs font-bold text-gray-500 mt-1.5">${esc(q.subPrompt)}</p>` : ''}
                 </div>
-                ${q.audioText ? `<button onclick="speakTarget('${esc(q.audioText)}', 1.0)" class="btn-3d shrink-0 w-11 h-11 rounded-2xl bg-duo-blue border-b-4 border-duo-blueDark text-white flex items-center justify-center hover:brightness-105"><i data-lucide="volume-2" class="w-5 h-5"></i></button>` : ''}
+                ${q.audioText ? `<button onclick="speakTarget('${escJsAttr(q.audioText)}', 1.0)" class="btn-3d shrink-0 w-11 h-11 rounded-2xl bg-duo-blue border-b-4 border-duo-blueDark text-white flex items-center justify-center hover:brightness-105"><i data-lucide="volume-2" class="w-5 h-5"></i></button>` : ''}
               </div>
             </div>
           </div>
@@ -2511,9 +3587,10 @@
             <span class="inline-block px-3 py-0.5 rounded-full bg-white text-pink-700 text-[11px] font-black border border-pink-200 mb-2">核心詞彙・選出最相關的一項</span>
             <div class="flex items-center justify-center gap-3">
               <h2 class="text-2xl sm:text-3xl font-black text-gray-900 font-jp">${esc(q.coreWord)}</h2>
-              ${q.audioText ? `<button onclick="speakTarget('${esc(q.audioText)}', 1.0)" class="btn-3d shrink-0 w-10 h-10 rounded-xl bg-duo-blue border-b-4 border-duo-blueDark text-white flex items-center justify-center hover:brightness-105" title="聽發音"><i data-lucide="volume-2" class="w-4 h-4"></i></button>` : ''}
+              ${q.audioText ? `<button onclick="speakTarget('${escJsAttr(q.audioText)}', 1.0)" class="btn-3d shrink-0 w-10 h-10 rounded-xl bg-duo-blue border-b-4 border-duo-blueDark text-white flex items-center justify-center hover:brightness-105" title="聽發音"><i data-lucide="volume-2" class="w-4 h-4"></i></button>` : ''}
             </div>
             ${q.coreReading && (!state.hideReading || quiz.checked) ? `<p class="text-sm font-bold text-duo-blue font-jp mt-1">${esc(q.coreReading)}</p>` : ''}
+            ${q.coreRomaji && (!state.hideReading || quiz.checked) ? `<p class="text-xs font-extrabold text-gray-400 tracking-wide mt-0.5">${esc(q.coreRomaji)}</p>` : ''}
             ${quiz.checked && q.coreZh ? `<p class="text-xs font-extrabold text-gray-600 mt-1.5">中文：${esc(q.coreZh)}</p>` : (q.coreZh ? `<details class="mt-2 inline-block"><summary class="text-xs font-extrabold text-pink-700 cursor-pointer select-none">💡 看提示</summary><p class="text-xs font-bold text-gray-600 mt-1">${esc(q.coreZh)}</p></details>` : '')}
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -2588,8 +3665,8 @@
                 <p class="text-sm font-extrabold text-gray-600 mt-2">中文：${esc(q.zh)}</p>
               </div>
               <div class="flex flex-col gap-2 shrink-0">
-                <button onclick="speakTarget('${esc(q.jp)}', 1.0)" class="btn-3d px-3.5 py-2.5 rounded-xl bg-duo-blue border-b-4 border-duo-blueDark text-white font-black text-xs flex items-center gap-1.5"><i data-lucide="volume-2" class="w-4 h-4"></i> 示範</button>
-                <button onclick="speakTarget('${esc(q.jp)}', 0.68)" class="btn-3d px-3.5 py-2.5 rounded-xl bg-white border-2 border-b-4 border-duo-border text-gray-600 font-black text-xs">🐢 慢速</button>
+                <button onclick="speakTarget('${escJsAttr(q.jp)}', 1.0)" class="btn-3d px-3.5 py-2.5 rounded-xl bg-duo-blue border-b-4 border-duo-blueDark text-white font-black text-xs flex items-center gap-1.5"><i data-lucide="volume-2" class="w-4 h-4"></i> 示範</button>
+                <button onclick="speakTarget('${escJsAttr(q.jp)}', 0.68)" class="btn-3d px-3.5 py-2.5 rounded-xl bg-white border-2 border-b-4 border-duo-border text-gray-600 font-black text-xs">🐢 慢速</button>
               </div>
             </div>
           </div>
@@ -2619,16 +3696,40 @@
       }
 
       if (q.type === 'fill') {
+        const wordBank = getFillWordBank(q);
+        const useChips = wordBank.length >= 2 && (state.fillInputMode || 'chips') === 'chips';
+        const blankDisplay = quiz.fillValue
+          ? `<span class="inline-block px-3 py-0.5 mx-1 rounded-xl bg-sky-100 text-sky-800 border-b-2 border-duo-blue">${esc(quiz.fillValue)}</span>`
+          : '<span class="inline-block px-3 py-0.5 mx-1 rounded-xl bg-amber-100 text-amber-800 border-b-2 border-amber-400">_____</span>';
         html += `
-          <h2 class="text-lg sm:text-xl font-black text-gray-800 mb-3">${esc(lp.fillTitle)}</h2>
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <h2 class="text-lg sm:text-xl font-black text-gray-800">${esc(useChips ? '點選正確字塊完成填空' : lp.fillTitle)}</h2>
+            ${wordBank.length >= 2 ? `<button type="button" onclick="toggleFillInputMode()" class="px-2.5 py-1 rounded-xl border-2 border-duo-border bg-white text-[11px] font-black text-gray-600 hover:border-duo-blue shrink-0">${useChips ? '⌨️ 改用手打' : '👆 改用選字'}</button>` : ''}
+          </div>
           <div class="bg-duo-surface border-2 border-duo-border rounded-3xl p-5 mb-5">
-            <p class="text-xl sm:text-2xl font-black font-jp text-gray-900 leading-relaxed">${esc(q.sentence).replace('____', '<span class="inline-block px-3 py-0.5 mx-1 rounded-xl bg-amber-100 text-amber-800 border-b-2 border-amber-400">_____</span>')}</p>
+            <p class="text-xl sm:text-2xl font-black font-jp text-gray-900 leading-relaxed">${esc(q.sentence).replace('____', blankDisplay)}</p>
+            ${(() => { const ri = getQuestionRomajiInfo(q); return (ri.text && (!state.hideReading || quiz.checked)) ? `<p id="quiz-prompt-romaji" class="text-xs sm:text-sm font-extrabold text-duo-blue tracking-wide mt-2 leading-relaxed">${renderRomajiHtml(ri.text)}</p>` : ''; })()}
             <p class="text-sm font-bold text-gray-600 mt-3 leading-relaxed">${renderFillZhHtml(q.zh, q.zhTarget)}</p>
             <details class="mt-2"><summary class="text-xs font-extrabold text-duo-blue cursor-pointer select-none">💡 需要提示？（點此展開）</summary><p class="text-xs font-bold text-gray-600 mt-1 pl-4">${esc(q.hint)}</p></details>
           </div>
-          <input id="quiz-fill-input" type="text" autocomplete="off" ${quiz.checked ? 'disabled' : ''} value="${esc(quiz.fillValue)}" oninput="onFillInput(this.value)"
-            onkeydown="if(event.key==='Enter' && !quiz.checked && quiz.fillValue.trim()) checkQuizAnswer();"
-            placeholder="${esc(lp.fillPlaceholder)}" class="w-full px-5 py-4 rounded-2xl border-2 border-duo-border bg-white font-jp font-black text-lg focus:outline-none focus:border-duo-blue transition" />
+          ${useChips ? `
+            <div class="grid grid-cols-2 gap-3">
+              ${wordBank.map((chip, idx) => {
+                const isSel = normalizeAns(quiz.fillValue) === normalizeAns(chip);
+                const isRightChip = q.answers.some(a => normalizeAns(a) === normalizeAns(chip));
+                let cls = 'bg-white border-duo-border hover:bg-gray-50 text-gray-800';
+                if (quiz.checked) {
+                  if (isRightChip) cls = 'bg-emerald-50 border-duo-green text-emerald-800';
+                  else if (isSel) cls = 'bg-red-50 border-duo-red text-duo-red';
+                } else if (isSel) cls = 'bg-sky-50 border-duo-blue text-sky-800';
+                return `<button ${quiz.checked ? 'disabled' : ''} onclick="selectFillChip(${idx})" class="btn-3d px-4 py-3.5 rounded-2xl border-2 border-b-4 font-jp font-black text-base text-center transition ${cls}">${esc(chip)}</button>`;
+              }).join('')}
+            </div>
+          ` : `
+            <input id="quiz-fill-input" type="text" autocomplete="off" ${quiz.checked ? 'disabled' : ''} value="${esc(quiz.fillValue)}" oninput="onFillInput(this.value)"
+              onkeydown="if(event.key==='Enter' && !quiz.checked && quiz.fillValue.trim()) checkQuizAnswer();"
+              placeholder="${esc(lp.fillPlaceholder)}" class="w-full px-5 py-4 rounded-2xl border-2 border-duo-border bg-white font-jp font-black text-lg focus:outline-none focus:border-duo-blue transition" />
+          `}
         `;
       }
 
@@ -2651,10 +3752,17 @@
         `;
       }
 
-      document.getElementById('quiz-card').innerHTML = html;
+      const qCardEl = document.getElementById('quiz-card');
+      qCardEl.innerHTML = html;
+      const qKey = `${quiz.index}|${quiz.inRetryRound ? 1 : 0}|${q.id || ''}`;
+      if (qKey !== lastAnimatedQKey) {
+        lastAnimatedQKey = qKey;
+        triggerAnim(qCardEl, 'anim-quiz-slide');
+      }
       renderQuizFooter();
       lucide.createIcons();
-      if (q.type === 'fill' && !quiz.checked) { const inp = document.getElementById('quiz-fill-input'); if (inp) inp.focus(); }
+      if (!state.hideReading || quiz.checked) scheduleRomajiUpgrade(q, qKey);
+      if (q.type === 'fill' && !quiz.checked && state.fillInputMode === 'type') { const inp = document.getElementById('quiz-fill-input'); if (inp) inp.focus(); }
     }
 
     function renderQuizFooter() {
@@ -2662,6 +3770,7 @@
       const footer = document.getElementById('quiz-footer');
       const inner = document.getElementById('quiz-footer-inner');
       const q = quiz.questions[quiz.index];
+      const explainAudio = getExplainAudioText(q);
       if (!quiz.checked) {
         footer.className = 'border-t-2 border-duo-border bg-white';
         let canCheck = false;
@@ -2679,7 +3788,7 @@
         inner.innerHTML = `
           <div class="flex items-start gap-3 text-left w-full sm:w-auto">
             <div class="w-11 h-11 rounded-full bg-white text-duo-green flex items-center justify-center shrink-0"><i data-lucide="check" class="w-7 h-7 stroke-[3]"></i></div>
-            <div><p class="font-black text-emerald-700 text-base">太棒了！答對啦 🎉${esc(srsMsg)}</p>${q.explain ? `<p class="text-xs font-bold text-emerald-800/80 mt-0.5 font-jp">${esc(q.explain)}</p>` : ''}</div>
+            <div><p class="font-black text-emerald-700 text-base">太棒了！答對啦 🎉${esc(srsMsg)}</p>${q.explain ? `<p class="text-xs font-bold text-emerald-800/80 mt-0.5 font-jp">${esc(q.explain)}</p>` : ''}${explainAudio ? `<button type="button" onclick="speakTarget('${escJsAttr(explainAudio)}', 1.0)" class="mt-1.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white border border-emerald-300 text-emerald-700 text-[11px] font-black hover:brightness-95"><i data-lucide="volume-2" class="w-3.5 h-3.5"></i>聽例句</button>` : ''}</div>
           </div>
           <button onclick="nextQuizQuestion()" class="btn-3d w-full sm:w-auto px-10 py-3.5 rounded-2xl bg-duo-green border-b-4 border-duo-greenDark text-white font-black text-base shrink-0">繼續</button>
         `;
@@ -2690,15 +3799,111 @@
         inner.innerHTML = `
           <div class="flex items-start gap-3 text-left w-full sm:w-auto">
             <div class="w-11 h-11 rounded-full bg-white text-duo-red flex items-center justify-center shrink-0"><i data-lucide="x" class="w-7 h-7 stroke-[3]"></i></div>
-            <div><p class="font-black text-duo-red text-base">差一點點！正確答案：<span class="font-jp underline">${esc(correctDisplay)}</span>${esc(srsMsg)}</p>${q.explain ? `<p class="text-xs font-bold text-red-800/80 mt-0.5 font-jp">${esc(q.explain)}</p>` : ''}</div>
+            <div><p class="font-black text-duo-red text-base">差一點點！正確答案：<span class="font-jp underline">${esc(correctDisplay)}</span>${esc(srsMsg)}</p>${q.explain ? `<p class="text-xs font-bold text-red-800/80 mt-0.5 font-jp">${esc(q.explain)}</p>` : ''}${explainAudio ? `<button type="button" onclick="speakTarget('${escJsAttr(explainAudio)}', 1.0)" class="mt-1.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white border border-red-300 text-duo-red text-[11px] font-black hover:brightness-95"><i data-lucide="volume-2" class="w-3.5 h-3.5"></i>聽例句</button>` : ''}</div>
           </div>
           <button onclick="nextQuizQuestion()" class="btn-3d w-full sm:w-auto px-10 py-3.5 rounded-2xl bg-duo-red border-b-4 border-duo-redDark text-white font-black text-base shrink-0">我知道了</button>
         `;
+      }
+      const fKey = `${quiz.index}|${quiz.inRetryRound ? 1 : 0}|${quiz.checked ? 1 : 0}`;
+      if (quiz.checked && fKey !== lastFooterAnimKey) {
+        lastFooterAnimKey = fKey;
+        triggerAnim(inner, 'anim-footer-up');
+        const qCard = document.getElementById('quiz-card');
+        if (qCard) {
+          const targetBtn = quiz.isCorrect
+            ? qCard.querySelector('.border-duo-green')
+            : qCard.querySelector('.border-duo-red');
+          if (targetBtn) triggerAnim(targetBtn, quiz.isCorrect ? 'anim-answer-pop' : 'anim-answer-shake');
+        }
+      } else if (!quiz.checked) {
+        lastFooterAnimKey = null;
       }
       lucide.createIcons();
     }
 
     function selectMcqOption(idx) { if (quiz.checked) return; playSfx('tap'); quiz.selectedOption = quiz.questions[quiz.index].options[idx]; renderQuizQuestion(); }
+    function getFillWordBank(q) {
+      if (!q || !Array.isArray(q.answers) || !q.answers.length) return [];
+      if (Array.isArray(q._wordBank)) return q._wordBank;
+      const ans = String(q.answers[0] || '').trim();
+      if (!ans) return [];
+      const lp = getLangProfile();
+      let pool = [];
+      if (String(q.id || '').startsWith('kf_')) {
+        pool = (APP_DATA.katakana || []).map(k => (lp.specialMode === 'katakana' || lp.specialMode === 'hangul') ? (k.romaji || k.hira) : k.kata);
+      } else if (String(q.id || '').startsWith('gf_')) {
+        pool = (APP_DATA.grammar || []).map(g => String(g.pattern || '').split('/')[0].replace(/〜|（.*?）|\(.*?\)/g, '').trim());
+      } else {
+        pool = (APP_DATA.vocab || []).map(v => String(v.jp || '').split('/')[0].replace(/（.*?）|\(.*?\)/g, '').trim());
+      }
+      const dists = [];
+      for (const item of shuffle(pool)) {
+        if (!item || normalizeAns(item) === normalizeAns(ans)) continue;
+        if (dists.some(d => normalizeAns(d) === normalizeAns(item))) continue;
+        dists.push(item);
+        if (dists.length >= 3) break;
+      }
+      q._wordBank = dists.length >= 1 ? shuffle([ans, ...dists]) : [];
+      return q._wordBank;
+    }
+
+    function toggleFillInputMode() {
+      state.fillInputMode = (state.fillInputMode || 'chips') === 'chips' ? 'type' : 'chips';
+      saveState();
+      playSfx('tap');
+      renderQuizQuestion();
+    }
+
+    function selectFillChip(idx) {
+      if (quiz.checked) return;
+      const q = quiz.questions[quiz.index];
+      const bank = getFillWordBank(q);
+      if (bank[idx] === undefined) return;
+      playSfx('tap');
+      quiz.fillValue = bank[idx];
+      renderQuizQuestion();
+    }
+
+    function getExplainAudioText(q) {
+      if (!q) return '';
+      const lp = getLangProfile();
+      const sanitizeAudio = (txt) => {
+        let s = String(txt || '').trim();
+        if (!s) return '';
+        if (lp.code !== 'ja') {
+          s = s.replace(/（[^）]*[\u4E00-\u9FFF][^）]*）/g, '').replace(/\([^)]*[\u4E00-\u9FFF][^)]*\)/g, '').trim();
+          if (/[\u4E00-\u9FFF]/.test(s)) {
+            if (lp.code === 'ko') {
+              const koOnly = s.match(/[가-힣]+(?:\s+[가-힣]+)*/g);
+              s = koOnly ? koOnly.slice(0, 2).join(', ') : '';
+            } else {
+              s = s.replace(/[\u4E00-\u9FFF，。！？：；、「」『』（）]/g, ' ').replace(/\s+/g, ' ').trim();
+            }
+          }
+        }
+        return s;
+      };
+      const ex = String(q.explain || '');
+      const m = ex.match(/(?:完整例句|完整句|實戰例句|例句)[：:]\s*([^｜|]+)/);
+      if (m) {
+        const parsed = splitExampleParts(m[1].trim());
+        const cleaned = sanitizeAudio(parsed.target);
+        if (cleaned && cleaned.length >= 2) return cleaned;
+      }
+      if (q.audioText) {
+        const cleaned = sanitizeAudio(q.audioText);
+        if (cleaned) return cleaned;
+      }
+      if (q.type === 'arrange' && Array.isArray(q.tiles)) return sanitizeAudio(q.tiles.join(lp.wordJoiner));
+      if (q.type === 'fill' && q.sentence && q.answers && q.answers[0]) {
+        const filled = q.sentence.replace('____', q.answers[0]);
+        const cleaned = sanitizeAudio(filled);
+        if (cleaned) return cleaned;
+      }
+      if (q.jp) return sanitizeAudio(q.jp);
+      return '';
+    }
+
     function onFillInput(val) { quiz.fillValue = val; renderQuizFooter(); }
     function pickTile(idx) { if (quiz.checked) return; playSfx('tap'); const t = quiz.availableTiles[idx]; if (!quiz.arrangedTiles.some(x => x.id === t.id)) { quiz.arrangedTiles.push(t); renderQuizQuestion(); } }
     function removeTile(idx) { if (quiz.checked) return; playSfx('tap'); quiz.arrangedTiles.splice(idx, 1); renderQuizQuestion(); }
@@ -2837,7 +4042,7 @@
       const q = quiz.questions[quiz.index];
       let ok = false;
       if (q.type === 'mcq' || q.type === 'listening' || q.type === 'match') ok = quiz.selectedOption === q.answer;
-      else if (q.type === 'fill') ok = q.answers.some(a => normalizeAns(a) === normalizeAns(quiz.fillValue));
+      else if (q.type === 'fill') ok = isFillAnswerCorrect(q, quiz.fillValue);
       else if (q.type === 'arrange') ok = normalizeAns(quiz.arrangedTiles.map(t => t.text).join(lp.wordJoiner)) === normalizeAns(q.tiles.join(lp.wordJoiner));
       else if (q.type === 'speaking') {
         ok = quiz.speakingPassed || (quiz.fillValue.trim() && [q.jp, q.kana, q.romaji, ...(q.accept || [])].some(a => a && normalizeAns(a) === normalizeAns(quiz.fillValue)));
@@ -2952,10 +4157,16 @@
             ${state.gasUrl ? `<i data-lucide="refresh-cw" class="w-4 h-4 animate-spin"></i> 正在自動寫回《${esc(lp.sheetName)}》...` : '<i data-lucide="cloud-off" class="w-4 h-4"></i> 尚未綁定試算表 API（進度已暫存本機）'}
           </div>
 
-          <div class="grid grid-cols-3 gap-3 max-w-md mx-auto mb-5">
+          <div class="grid grid-cols-3 gap-3 max-w-md mx-auto mb-3">
             <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-3"><p class="text-xs font-extrabold text-amber-700">答對題數</p><p class="text-2xl font-black text-duo-orange mt-1">${quiz.correctCount}/${total}</p></div>
             <div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-3"><p class="text-xs font-extrabold text-emerald-700">正確率</p><p class="text-2xl font-black text-duo-green mt-1">${acc}%</p></div>
-            <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-3"><p class="text-xs font-extrabold text-sky-700">最高連擊</p><p class="text-2xl font-black text-duo-blue mt-1">${quiz.maxCombo} 🔥</p></div>
+            <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-3"><p class="text-xs font-extrabold text-sky-700">本場連擊</p><p class="text-2xl font-black text-duo-blue mt-1">${quiz.maxCombo} 🔥</p></div>
+          </div>
+          ${state.achStats && state.achStats.currentCombo > quiz.maxCombo ? `<p class="text-xs font-black text-duo-orange mb-3">🔥 跨局連勝累計中：${state.achStats.currentCombo} 題（下一局答對繼續衝稱號！）</p>` : ''}
+          <div class="max-w-md mx-auto mb-5">
+            <button type="button" onclick="openStoryCardModal({ modeLabel: '${escJsAttr(quiz.title)}', accText: '${acc}%', detailText: '${quiz.correctCount}/${total} 題答對', combo: ${Math.max(quiz.maxCombo, (state.achStats && state.achStats.currentCombo) || 0)} })" class="btn-3d w-full py-3 rounded-2xl bg-gradient-to-r from-duo-purple to-indigo-500 border-b-4 border-indigo-700 text-white font-black text-sm flex items-center justify-center gap-2 hover:brightness-105">
+              <span>📸</span><span>生成 IG 限動戰績打卡卡</span>
+            </button>
           </div>
 
           ${newlyUnlocked.length > 0 ? `
@@ -2999,7 +4210,7 @@
       document.getElementById('quiz-footer').className = 'border-t-2 border-duo-border bg-white';
       document.getElementById('quiz-footer-inner').innerHTML = nextNode ? `
         <button onclick="closeQuizOverlay()" class="btn-3d w-full sm:w-auto sm:min-w-[150px] px-5 py-3.5 rounded-2xl bg-white border-2 border-b-4 border-duo-border text-gray-600 font-black text-sm hover:bg-gray-50">返回地圖</button>
-        <button onclick="launchNode('${esc(nextNode.id)}')" class="btn-3d flex-1 w-full py-3.5 px-5 rounded-2xl bg-duo-green border-b-4 border-duo-greenDark text-white font-black text-base hover:brightness-105 flex items-center justify-center gap-2">
+        <button onclick="launchNode('${escJsAttr(nextNode.id)}')" class="btn-3d flex-1 w-full py-3.5 px-5 rounded-2xl bg-duo-green border-b-4 border-duo-greenDark text-white font-black text-base hover:brightness-105 flex items-center justify-center gap-2">
           <span>立即前進下一關</span>
           <span class="text-xs font-extrabold opacity-90 truncate max-w-[140px]">(${esc(nextNode.title)})</span>
           <i data-lucide="arrow-right" class="w-4 h-4 shrink-0"></i>
@@ -3039,7 +4250,443 @@
       } else closeQuizOverlay();
     }
 
+    // =========================================================================
+    // 7.5 60-SECOND TIME ATTACK (極速生存戰) + IG STORY CARD + NEWS MCQ
+    // =========================================================================
+    let taState = null;
+    let taTimerId = null;
+
+    function stopTimeAttackTimer() {
+      if (taTimerId) { clearInterval(taTimerId); taTimerId = null; }
+      taState = null;
+    }
+
+    function buildTimeAttackPool() {
+      const lp = getLangProfile();
+      const pool = [];
+      (APP_DATA.vocab || []).forEach(v => {
+        if (!v || !v.jp || !v.zh) return;
+        const dists = shuffle((APP_DATA.vocab || []).filter(x => x.jp !== v.jp && x.zh && x.zh !== v.zh)).slice(0, 3).map(x => x.zh);
+        if (dists.length >= 3) {
+          pool.push({
+            prompt: v.jp,
+            sub: (!state.hideReading && v.kana && v.kana !== v.jp) ? v.kana : (v.pos || ''),
+            options: shuffle([v.zh, ...dists]),
+            answer: v.zh,
+            audio: v.jp.split('/')[0].trim()
+          });
+        }
+      });
+      (APP_DATA.grammar || []).forEach(g => {
+        if (!g || !g.pattern || !g.meaning) return;
+        const cleanAns = cleanGlossOption(g.meaning, g.pattern) || g.meaning;
+        const dists = shuffle((APP_DATA.grammar || []).filter(x => x.pattern !== g.pattern).map(x => cleanGlossOption(x.meaning, x.pattern)).filter(m => m && m !== cleanAns)).slice(0, 3);
+        if (dists.length >= 3) {
+          pool.push({
+            prompt: g.pattern,
+            sub: `${lp.shortName}句型`,
+            options: shuffle([cleanAns, ...dists]),
+            answer: cleanAns,
+            audio: g.pattern
+          });
+        }
+      });
+      return shuffle(pool);
+    }
+
+    function startTimeAttack() {
+      const pool = buildTimeAttackPool();
+      if (pool.length < 4) {
+        showToast('目前題庫至少需要 4 筆單字或文法才能開啟極速生存戰喔！', 'error');
+        return;
+      }
+      stopTimeAttackTimer();
+      taState = {
+        pool, index: 0, score: 0, hearts: 3, timeLeft: 60,
+        combo: 0, maxCombo: 0, correct: 0, total: 0, locked: false, lastFeedback: ''
+      };
+      const overlay = document.getElementById('quiz-overlay');
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+      renderTimeAttack();
+      taTimerId = setInterval(() => {
+        if (!taState) return;
+        taState.timeLeft = Math.max(0, +(taState.timeLeft - 0.1).toFixed(1));
+        const bar = document.getElementById('quiz-progress-bar');
+        if (bar) bar.style.width = Math.min(100, Math.round((taState.timeLeft / 60) * 100)) + '%';
+        const secEl = document.getElementById('ta-timer-sec');
+        if (secEl) secEl.textContent = Math.ceil(taState.timeLeft) + 's';
+        if (taState.timeLeft <= 0) finishTimeAttack();
+      }, 100);
+    }
+
+    function renderTimeAttack() {
+      if (!taState) return;
+      const item = taState.pool[taState.index % taState.pool.length];
+      const mult = taState.combo >= 10 ? 3 : taState.combo >= 5 ? 2 : 1;
+      const heartsHtml = '❤️'.repeat(taState.hearts) + '🖤'.repeat(Math.max(0, 3 - taState.hearts));
+      const comboPill = document.getElementById('quiz-combo-pill');
+      if (comboPill) {
+        if (taState.combo >= 2) {
+          comboPill.classList.remove('hidden');
+          document.getElementById('quiz-combo-num').textContent = taState.combo;
+        } else {
+          comboPill.classList.add('hidden');
+        }
+      }
+      document.getElementById('quiz-progress-bar').style.width = Math.min(100, Math.round((taState.timeLeft / 60) * 100)) + '%';
+      document.getElementById('quiz-card').innerHTML = `
+        <div class="flex items-center justify-between gap-2 mb-4 flex-wrap">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-orange-100 text-duo-orange">⏱️ 60秒極速生存戰</span>
+          <div class="flex items-center gap-3 text-sm font-black">
+            <span>${heartsHtml}</span>
+            <span class="px-2.5 py-0.5 rounded-xl bg-amber-100 text-amber-800">${taState.score} 分 ${mult > 1 ? `(${mult}x)` : ''}</span>
+            <span id="ta-timer-sec" class="px-2.5 py-0.5 rounded-xl ${taState.timeLeft <= 10 ? 'bg-red-100 text-duo-red' : 'bg-sky-100 text-duo-blue'}">${Math.ceil(taState.timeLeft)}s</span>
+          </div>
+        </div>
+        <div class="bg-duo-surface border-2 border-duo-border rounded-3xl p-6 mb-5 text-center relative">
+          ${taState.lastFeedback ? `<div class="absolute top-3 right-3 px-2.5 py-0.5 rounded-full text-xs font-black ${taState.lastFeedback.startsWith('+') ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-duo-red'}">${esc(taState.lastFeedback)}</div>` : ''}
+          <h2 class="text-2xl sm:text-3xl font-black font-jp text-gray-900">${esc(item.prompt)}</h2>
+          ${item.sub ? `<p class="text-xs font-bold text-duo-blue mt-1.5 font-jp">${esc(item.sub)}</p>` : ''}
+        </div>
+        <div class="grid grid-cols-1 gap-3">
+          ${item.options.map((opt, idx) => `
+            <button id="ta-opt-${idx}" onclick="answerTimeAttack(${idx})" class="btn-3d w-full text-left px-4 py-3.5 rounded-2xl border-2 border-b-4 border-duo-border bg-white hover:bg-gray-50 text-gray-800 font-bold text-base flex items-center gap-3 transition">
+              <span class="w-7 h-7 rounded-lg border-2 border-gray-300 text-gray-400 flex items-center justify-center text-xs font-black shrink-0">${idx + 1}</span>
+              <span>${esc(opt)}</span>
+            </button>
+          `).join('')}
+        </div>
+      `;
+      document.getElementById('quiz-footer').className = 'border-t-2 border-duo-border bg-white';
+      document.getElementById('quiz-footer-inner').innerHTML = `
+        <span class="text-xs font-extrabold text-gray-400">點選項即刻作答・答對 +2 秒！</span>
+        <button onclick="finishTimeAttack()" class="px-5 py-2 rounded-xl border-2 border-duo-border text-xs font-black text-gray-500 hover:text-duo-red">提前結算</button>
+      `;
+      lucide.createIcons();
+    }
+
+    function answerTimeAttack(idx) {
+      if (!taState || taState.locked) return;
+      taState.locked = true;
+      const item = taState.pool[taState.index % taState.pool.length];
+      const chosen = item.options[idx];
+      const ok = chosen === item.answer;
+      taState.total++;
+      ensureAchState();
+      const btn = document.getElementById('ta-opt-' + idx);
+      if (ok) {
+        taState.correct++;
+        taState.combo++;
+        taState.maxCombo = Math.max(taState.maxCombo, taState.combo);
+        const mult = taState.combo >= 10 ? 3 : taState.combo >= 5 ? 2 : 1;
+        const pts = 10 * mult;
+        taState.score += pts;
+        taState.timeLeft = Math.min(60, +(taState.timeLeft + 2).toFixed(1));
+        taState.lastFeedback = `+${pts}分 +2s`;
+        state.achStats.totalCorrect++;
+        state.achStats.currentCombo++;
+        state.achStats.maxCombo = Math.max(state.achStats.maxCombo, state.achStats.currentCombo);
+        playSfx('correct');
+        if (btn) btn.className = 'btn-3d w-full text-left px-4 py-3.5 rounded-2xl border-2 border-b-4 border-duo-green bg-emerald-50 text-emerald-800 font-bold text-base flex items-center gap-3 anim-answer-pop';
+        setTimeout(() => {
+          if (!taState) return;
+          taState.index++;
+          if (taState.index % taState.pool.length === 0) taState.pool = shuffle(taState.pool);
+          taState.locked = false;
+          renderTimeAttack();
+        }, 210);
+      } else {
+        taState.hearts--;
+        taState.combo = 0;
+        taState.lastFeedback = '-1 ❤️';
+        state.achStats.totalWrong++;
+        state.achStats.currentCombo = 0;
+        playSfx('wrong');
+        if (btn) btn.className = 'btn-3d w-full text-left px-4 py-3.5 rounded-2xl border-2 border-b-4 border-duo-red bg-red-50 text-duo-red font-bold text-base flex items-center gap-3 anim-answer-shake';
+        const rightIdx = item.options.indexOf(item.answer);
+        const rightBtn = document.getElementById('ta-opt-' + rightIdx);
+        if (rightBtn) rightBtn.className = 'btn-3d w-full text-left px-4 py-3.5 rounded-2xl border-2 border-b-4 border-duo-green bg-emerald-50 text-emerald-800 font-bold text-base flex items-center gap-3';
+        setTimeout(() => {
+          if (!taState) return;
+          if (taState.hearts <= 0) { finishTimeAttack(); return; }
+          taState.index++;
+          if (taState.index % taState.pool.length === 0) taState.pool = shuffle(taState.pool);
+          taState.locked = false;
+          renderTimeAttack();
+        }, 560);
+      }
+      syncAndDetectAchievements(false);
+    }
+
+    function finishTimeAttack() {
+      if (!taState) return;
+      const res = { ...taState };
+      stopTimeAttackTimer();
+      const lang = state.targetLang || 'ja';
+      if (!state.timeAttackBest) state.timeAttackBest = {};
+      const prevBest = Number(state.timeAttackBest[lang] || 0);
+      const isNewRecord = res.score > prevBest;
+      if (isNewRecord) state.timeAttackBest[lang] = res.score;
+      syncAndDetectAchievements(true);
+      saveState();
+      updateHeaderStats();
+      playSfx('win');
+      if (isNewRecord && typeof confetti === 'function') confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
+      const acc = res.total ? Math.round((res.correct / res.total) * 100) : 0;
+      document.getElementById('quiz-progress-bar').style.width = '100%';
+      document.getElementById('quiz-card').innerHTML = `
+        <div class="text-center py-4">
+          <img src="${MASCOT_IMG}" alt="藍眼白貓老師" class="w-24 h-24 rounded-3xl object-cover border-4 border-duo-orange mx-auto shadow-md animate-float mb-4" />
+          <h2 class="text-3xl font-black text-duo-orange mb-1">${isNewRecord ? '🏆 刷新最高紀錄！' : '⏱️ 極速生存戰結束！'}</h2>
+          <p class="text-sm font-bold text-gray-500 mb-5">本機最高紀錄：${state.timeAttackBest[lang] || 0} 分</p>
+          <div class="grid grid-cols-3 gap-3 max-w-md mx-auto mb-5">
+            <div class="bg-orange-50 border-2 border-orange-200 rounded-2xl p-3"><p class="text-xs font-extrabold text-duo-orange">總得分</p><p class="text-2xl font-black text-duo-orange mt-1">${res.score}</p></div>
+            <div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-3"><p class="text-xs font-extrabold text-emerald-700">答對 / 準度</p><p class="text-xl font-black text-duo-green mt-1">${res.correct} (${acc}%)</p></div>
+            <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-3"><p class="text-xs font-extrabold text-sky-700">最高連擊</p><p class="text-2xl font-black text-duo-blue mt-1">${res.maxCombo} 🔥</p></div>
+          </div>
+          <div class="max-w-md mx-auto flex flex-col gap-2.5">
+            <button type="button" onclick="openStoryCardModal({ modeLabel: '⏱️ 60秒極速生存戰', accText: '${res.score} 分', detailText: '答對 ${res.correct} 題・準確率 ${acc}%', combo: ${res.maxCombo} })" class="btn-3d w-full py-3 rounded-2xl bg-gradient-to-r from-duo-purple to-indigo-500 border-b-4 border-indigo-700 text-white font-black text-sm flex items-center justify-center gap-2">
+              <span>📸</span><span>生成 IG 限動戰績打卡卡</span>
+            </button>
+          </div>
+        </div>
+      `;
+      document.getElementById('quiz-footer').className = 'border-t-2 border-duo-border bg-white';
+      document.getElementById('quiz-footer-inner').innerHTML = `
+        <button onclick="startTimeAttack()" class="btn-3d w-full sm:w-auto px-8 py-3 rounded-2xl bg-duo-orange border-b-4 border-duo-orangeDark text-white font-black text-sm">🔁 再挑戰一次</button>
+        <button onclick="closeQuizOverlay()" class="btn-3d w-full sm:w-auto px-8 py-3 rounded-2xl bg-duo-green border-b-4 border-duo-greenDark text-white font-black text-sm">回到首頁</button>
+      `;
+      lucide.createIcons();
+    }
+
+    let lastStoryCardDataUrl = '';
+
+    function drawRoundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
+      const chars = Array.from(String(text || ''));
+      let line = '', lines = [];
+      for (const ch of chars) {
+        const test = line + ch;
+        if (ctx.measureText(test).width > maxWidth && line) {
+          lines.push(line);
+          line = ch;
+          if (lines.length >= maxLines) break;
+        } else {
+          line = test;
+        }
+      }
+      if (line && lines.length < maxLines) lines.push(line);
+      lines.forEach((l, i) => ctx.fillText(l, x, y + i * lineHeight));
+      return lines.length;
+    }
+
+    async function renderStoryCardCanvas(opts) {
+      const lp = getLangProfile();
+      const equipped = getEquippedTitleObj();
+      const canvas = document.createElement('canvas');
+      canvas.width = 1080;
+      canvas.height = 1920;
+      const ctx = canvas.getContext('2d');
+
+      const grad = ctx.createLinearGradient(0, 0, 1080, 1920);
+      grad.addColorStop(0, '#0F172A');
+      grad.addColorStop(0.55, '#132A2E');
+      grad.addColorStop(1, '#1E1B4B');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 1080, 1920);
+
+      const g1 = ctx.createRadialGradient(220, 320, 20, 220, 320, 420);
+      g1.addColorStop(0, 'rgba(88, 204, 2, 0.28)');
+      g1.addColorStop(1, 'rgba(88, 204, 2, 0)');
+      ctx.fillStyle = g1;
+      ctx.fillRect(0, 0, 1080, 900);
+
+      const g2 = ctx.createRadialGradient(860, 1450, 20, 860, 1450, 460);
+      g2.addColorStop(0, 'rgba(28, 176, 246, 0.26)');
+      g2.addColorStop(1, 'rgba(28, 176, 246, 0)');
+      ctx.fillStyle = g2;
+      ctx.fillRect(300, 900, 780, 1020);
+
+      const todayStr = new Date().toISOString().slice(0, 10);
+      drawRoundRect(ctx, 220, 130, 640, 76, 38);
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      ctx.fill();
+      ctx.fillStyle = '#E2E8F0';
+      ctx.font = '800 32px "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`哈士奇學語言 ｜ ${lp.flag} ${lp.name} ｜ ${todayStr}`, 540, 179);
+
+      const avatarSrc = state.userAvatar || MASCOT_IMG;
+      await new Promise(resolve => {
+        const img = new Image();
+        img.onload = () => {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(540, 390, 128, 0, Math.PI * 2);
+          ctx.closePath();
+          ctx.clip();
+          ctx.drawImage(img, 412, 262, 256, 256);
+          ctx.restore();
+          ctx.beginPath();
+          ctx.arc(540, 390, 132, 0, Math.PI * 2);
+          ctx.lineWidth = 10;
+          ctx.strokeStyle = '#58CC02';
+          ctx.stroke();
+          resolve();
+        };
+        img.onerror = resolve;
+        img.src = avatarSrc;
+      });
+
+      drawRoundRect(ctx, 110, 560, 860, 104, 32);
+      ctx.fillStyle = 'rgba(255, 200, 0, 0.18)';
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(255, 200, 0, 0.55)';
+      ctx.stroke();
+      ctx.fillStyle = '#FDE68A';
+      ctx.font = '900 40px "Noto Sans TC", sans-serif';
+      ctx.fillText(`${equipped.icon} ${equipped.title}`, 540, 626);
+
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = '700 34px "Noto Sans TC", sans-serif';
+      ctx.fillText(opts.modeLabel || '今日語言闖關完成', 540, 735);
+
+      ctx.fillStyle = '#58CC02';
+      ctx.font = '900 132px Nunito, "Noto Sans TC", sans-serif';
+      ctx.fillText(opts.accText || '100%', 540, 890);
+      ctx.fillStyle = '#CBD5E1';
+      ctx.font = '800 34px "Noto Sans TC", sans-serif';
+      ctx.fillText(opts.detailText || '今日挑戰達成', 540, 955);
+
+      drawRoundRect(ctx, 100, 1030, 415, 210, 36);
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      ctx.fill();
+      ctx.fillStyle = '#FDBA74';
+      ctx.font = '800 30px "Noto Sans TC", sans-serif';
+      ctx.fillText('🔥 連續學習天數', 307, 1100);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '900 68px Nunito, "Noto Sans TC", sans-serif';
+      ctx.fillText(`${state.streak || 1} 天`, 307, 1190);
+
+      drawRoundRect(ctx, 565, 1030, 415, 210, 36);
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      ctx.fill();
+      ctx.fillStyle = '#7DD3FC';
+      ctx.font = '800 30px "Noto Sans TC", sans-serif';
+      ctx.fillText('⚡ 最高連擊紀錄', 772, 1100);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '900 68px Nunito, "Noto Sans TC", sans-serif';
+      ctx.fillText(`${opts.combo || 0} 連勝`, 772, 1190);
+
+      const sampleVocab = (APP_DATA.vocab || []).find(v => v && v.example);
+      const quoteText = sampleVocab ? sampleVocab.example : `${lp.name}學習打卡達成！每天進步一點點`;
+      drawRoundRect(ctx, 100, 1300, 880, 340, 40);
+      ctx.fillStyle = 'rgba(255,255,255,0.07)';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+      ctx.stroke();
+      ctx.fillStyle = '#38BDF8';
+      ctx.font = '800 30px "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('💬 今日精選金句', 150, 1368);
+      ctx.fillStyle = '#F8FAFC';
+      ctx.font = '700 38px "Noto Sans JP", "Noto Sans TC", sans-serif';
+      wrapCanvasText(ctx, quoteText, 150, 1440, 780, 56, 3);
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.55)';
+      ctx.font = '700 28px "Noto Sans TC", sans-serif';
+      ctx.fillText('哈士奇學語言 • 每天 3 分鐘升級外語力', 540, 1790);
+
+      return canvas.toDataURL('image/png');
+    }
+
+    async function openStoryCardModal(opts) {
+      openModal('📸 IG 限動戰績打卡卡', '<div id="story-card-box" class="py-8 text-center text-sm font-bold text-gray-500">正在合成高清 9:16 打卡卡...</div>', [
+        { label: '關閉', style: 'bg-white border-2 border-b-4 border-duo-border text-gray-600', onClick: closeModal }
+      ]);
+      try {
+        lastStoryCardDataUrl = await renderStoryCardCanvas(opts || {});
+        const box = document.getElementById('story-card-box');
+        if (box) {
+          box.className = 'flex flex-col items-center gap-3';
+          box.innerHTML = `
+            <img src="${lastStoryCardDataUrl}" alt="IG 限動戰績打卡卡" class="w-full max-w-[240px] rounded-2xl shadow-lg border-2 border-duo-border" />
+            <p class="text-[11px] font-bold text-gray-400 text-center">iPhone 可點「分享到限動」直接存相簿或發 IG 限動</p>
+          `;
+        }
+        const btnBox = document.getElementById('modal-btns');
+        if (btnBox) {
+          btnBox.innerHTML = `
+            <button onclick="closeModal()" class="btn-3d px-4 py-2.5 rounded-2xl bg-white border-2 border-b-4 border-duo-border text-gray-600 font-black text-xs">關閉</button>
+            <button onclick="downloadStoryCard()" class="btn-3d px-4 py-2.5 rounded-2xl bg-sky-50 border-2 border-b-4 border-sky-200 text-duo-blue font-black text-xs">⬇️ 下載 PNG</button>
+            <button onclick="shareStoryCard()" class="btn-3d px-4 py-2.5 rounded-2xl bg-duo-green border-b-4 border-duo-greenDark text-white font-black text-xs">📤 分享到限動</button>
+          `;
+        }
+      } catch (e) {
+        showToast('打卡卡合成失敗，請再試一次', 'error');
+      }
+    }
+
+    function downloadStoryCard() {
+      if (!lastStoryCardDataUrl) return;
+      const a = document.createElement('a');
+      a.href = lastStoryCardDataUrl;
+      a.download = `husky-lang-story-${new Date().toISOString().slice(0, 10)}.png`;
+      a.click();
+      showToast('已下載 9:16 戰績打卡卡！');
+    }
+
+    async function shareStoryCard() {
+      if (!lastStoryCardDataUrl) return;
+      try {
+        const res = await fetch(lastStoryCardDataUrl);
+        const blob = await res.blob();
+        const file = new File([blob], 'husky-lang-story.png', { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: '哈士奇學語言・今日戰績打卡' });
+          return;
+        }
+      } catch (e) {}
+      downloadStoryCard();
+    }
+
+    function makeNewsMcq(n) {
+      if (!n || !n.summaryTarget || !n.summaryZh) return null;
+      const lp = getLangProfile();
+      const otherZhs = shuffle((APP_DATA.news || []).filter(x => x.id !== n.id && x.summaryZh).map(x => x.summaryZh)).slice(0, 3);
+      const fallbackDists = shuffle((APP_DATA.vocab || []).filter(v => v.zh).map(v => `這則新聞主要討論「${v.zh}」的相關趨勢`)).slice(0, 3 - otherZhs.length);
+      const dists = [...otherZhs, ...fallbackDists].slice(0, 3);
+      if (dists.length < 3) return null;
+      return {
+        id: 'nw_' + Math.random().toString(36).slice(2, 7),
+        type: 'mcq',
+        badge: `📰 ${lp.shortName}時事新聞閱讀`,
+        prompt: n.summaryTarget,
+        romajiSource: (lp.code === 'ja' || lp.code === 'ko') ? n.summaryTarget : '',
+        subPrompt: `標題：${n.title || '最新時事'}｜選出最符合這則新聞的中文大意`,
+        audioText: n.summaryTarget,
+        options: shuffle([n.summaryZh, ...dists]),
+        answer: n.summaryZh,
+        explain: `新聞大意：${n.summaryZh}${n.keywords ? '｜關鍵詞：' + n.keywords : ''}`
+      };
+    }
+
     function closeQuizOverlay() {
+      stopTimeAttackTimer();
+      lastAnimatedQKey = null; lastFooterAnimKey = null; lastAnimatedCombo = 0;
       if (activeRecognition) { try { activeRecognition.abort(); } catch (e) {} }
       if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
       document.getElementById('quiz-overlay').classList.add('hidden');
@@ -3127,9 +4774,9 @@
         { id: 'combo_10', cat: 'combo', icon: '🧪', title: 'Bazinga！全都在計算中', cond: '連續答對 10 題', meme: 'Sheldon 式的絕對自信，十連擊毫不意外', unlocked: agg.maxCombo >= 10, progress: `${Math.min(agg.maxCombo, 10)}/10` },
         { id: 'combo_12', cat: 'combo', icon: '💜', title: '腫泡泡公主的戲劇女王', cond: '連續答對 12 題', meme: 'Oh my Glob！看看我這華麗的十二連擊！', unlocked: agg.maxCombo >= 12, progress: `${Math.min(agg.maxCombo, 12)}/12` },
         { id: 'combo_15', cat: 'combo', icon: '🍷', title: '啊，這就是品味！', cond: '連續答對 15 題', meme: '蔡康永點頭認證，小 S 直接起立鼓掌', unlocked: agg.maxCombo >= 15, progress: `${Math.min(agg.maxCombo, 15)}/15` },
-        { id: 'combo_20', cat: 'combo', icon: '🥬', title: '你去坐高麗菜煮蛋那桌', cond: '連續答對 20 題', meme: '二十連擊太聰明，請直接入座生活智慧王 VIP 席', unlocked: agg.maxCombo >= 20, progress: `${Math.min(agg.maxCombo, 20)}/20` },
-        { id: 'combo_25', cat: 'combo', icon: '🐻', title: 'Bears. Beets. Battlestar Galactica.', cond: '連續答對 25 題', meme: 'Dwight 式的極致專注，二十五連擊零失誤', unlocked: agg.maxCombo >= 25, progress: `${Math.min(agg.maxCombo, 25)}/25` },
-        { id: 'combo_35', cat: 'combo', icon: '👑', title: '這波給到ㄅ級分', cond: '連續答對 35 題', meme: '注音評分表最高神級！連對 35 題直接封頂', unlocked: agg.maxCombo >= 35, progress: `${Math.min(agg.maxCombo, 35)}/35` },
+        { id: 'combo_20', cat: 'combo', icon: '🥬', title: '你去坐高麗菜煮蛋那桌', cond: '跨局累計連續答對 20 題', meme: '二十連擊太聰明，請直接入座生活智慧王 VIP 席', unlocked: agg.maxCombo >= 20, progress: `${Math.min(agg.maxCombo, 20)}/20` },
+        { id: 'combo_25', cat: 'combo', icon: '🐻', title: 'Bears. Beets. Battlestar Galactica.', cond: '跨局累計連續答對 25 題', meme: 'Dwight 式的極致專注，二十五連擊零失誤', unlocked: agg.maxCombo >= 25, progress: `${Math.min(agg.maxCombo, 25)}/25` },
+        { id: 'combo_35', cat: 'combo', icon: '👑', title: '這波給到ㄅ級分', cond: '跨局累計連續答對 35 題', meme: '注音評分表最高神級！連對 35 題直接封頂', unlocked: agg.maxCombo >= 35, progress: `${Math.min(agg.maxCombo, 35)}/35` },
         { id: 'perfect_1', cat: 'combo', icon: '🎵', title: '七彩的微風，輕輕吹拂著臉龐', cond: '單場測驗 100% 全對通關', meme: '滿分通關自帶 BGM，粉紅珍珠音調開唱！', unlocked: agg.perfectSessions >= 1, progress: `${Math.min(agg.perfectSessions, 1)}/1` },
         { id: 'perfect_2', cat: 'combo', icon: '☕', title: "World's Best Boss", cond: '累計 2 場測驗 100% 全對', meme: '馬克杯是自己買的沒錯，但滿分是真材實料！', unlocked: agg.perfectSessions >= 2, progress: `${Math.min(agg.perfectSessions, 2)}/2` },
         { id: 'perfect_3', cat: 'combo', icon: '🛋️', title: '蔡康永說你很有內涵', cond: '累計 3 場測驗 100% 全對', meme: '這表現可以直接坐上康熙主訪沙發', unlocked: agg.perfectSessions >= 3, progress: `${Math.min(agg.perfectSessions, 3)}/3` },
@@ -3234,6 +4881,63 @@
       renderCurrentView();
     }
 
+    function build30DayHeatmapHtml() {
+      const counts = {};
+      const addDate = (raw) => {
+        if (!raw) return;
+        const s = String(raw).trim();
+        const m = s.match(/^(\d{4}-\d{2}-\d{2})/);
+        if (m) { counts[m[1]] = (counts[m[1]] || 0) + 1; return; }
+        const d = new Date(raw);
+        if (!isNaN(d.getTime())) {
+          const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+          counts[iso] = (counts[iso] || 0) + 1;
+        }
+      };
+      (state.sessions || []).forEach(s => addDate(s.date || s.timestamp));
+      (APP_DATA.quizHistory || []).forEach(q => {
+        if ((Number(q.total) || 0) > 0 && !(q.notes || '').includes('待作答後批改')) addDate(q.date);
+      });
+      const today = new Date();
+      const days = [];
+      let activeDays = 0;
+      for (let i = 29; i >= 0; i--) {
+        const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
+        const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const cnt = counts[iso] || 0;
+        if (cnt > 0) activeDays++;
+        const lvl = cnt >= 3 ? 3 : cnt === 2 ? 2 : cnt === 1 ? 1 : 0;
+        const bg = lvl === 3 ? 'bg-emerald-600 border-emerald-700' : lvl === 2 ? 'bg-duo-green border-duo-greenDark' : lvl === 1 ? 'bg-emerald-200 border-emerald-300' : 'bg-gray-100 border-gray-200';
+        days.push({ iso, label: `${d.getMonth() + 1}/${d.getDate()}`, cnt, lvl, bg, isToday: i === 0 });
+      }
+      return `
+        <div class="bg-white border-2 border-duo-border rounded-3xl p-4 sm:p-5 mb-5 shadow-xs">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2">
+              <span class="text-base">📅</span>
+              <h3 class="text-sm font-black text-gray-800">近 30 天學習打卡</h3>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-black">累積打卡 ${activeDays} 天</span>
+          </div>
+          <div class="grid grid-cols-10 sm:grid-cols-15 gap-1.5">
+            ${days.map(d => `<div title="${d.iso}：${d.cnt > 0 ? d.cnt + ' 場完成' : '未打卡'}" class="hm-lvl-${d.lvl} aspect-square rounded-lg border ${d.bg} ${d.isToday ? 'ring-2 ring-duo-blue ring-offset-1' : ''} transition"></div>`).join('')}
+          </div>
+          <div class="flex items-center justify-between mt-2.5 text-[10px] font-bold text-gray-400">
+            <span>30 天前</span>
+            <div class="flex items-center gap-1">
+              <span>少</span>
+              <span class="w-2.5 h-2.5 rounded-xs bg-gray-100 border border-gray-200 hm-lvl-0 inline-block"></span>
+              <span class="w-2.5 h-2.5 rounded-xs bg-emerald-200 border border-emerald-300 hm-lvl-1 inline-block"></span>
+              <span class="w-2.5 h-2.5 rounded-xs bg-duo-green border border-duo-greenDark hm-lvl-2 inline-block"></span>
+              <span class="w-2.5 h-2.5 rounded-xs bg-emerald-600 border border-emerald-700 hm-lvl-3 inline-block"></span>
+              <span>多</span>
+            </div>
+            <span>今天</span>
+          </div>
+        </div>
+      `;
+    }
+
     function renderAchievementsView() {
       syncAndDetectAchievements(true);
       const catalog = getAchievementCatalog();
@@ -3261,6 +4965,8 @@
             </div>
           </div>
         </div>
+
+        ${build30DayHeatmapHtml()}
 
         <div class="flex gap-2 mb-5 overflow-x-auto pb-1">
           ${[
@@ -3306,11 +5012,16 @@
       updateHeaderStats();
       updateCloudPill();
       updateNavStyles();
+      const tabChanged = currentTab !== lastAnimatedTab;
       if (currentTab === 'learn') renderLearnView();
       else if (currentTab === 'radar') renderRadarView();
       else if (currentTab === 'library') renderLibraryView();
       else if (currentTab === 'achievements') renderAchievementsView();
       else if (currentTab === 'deploy') renderDeployView();
+      if (tabChanged) {
+        lastAnimatedTab = currentTab;
+        triggerAnim(document.getElementById('main-content'), 'anim-view-enter');
+      }
       lucide.createIcons();
     }
 
@@ -3404,9 +5115,37 @@
               <button onclick="startQuiz('vocab_blitz', '⚡ 單字閃電戰', { count: 10 })" class="btn-3d px-4 py-3 rounded-2xl bg-duo-orange border-b-4 border-duo-orangeDark text-white font-black text-xs flex items-center justify-center gap-1.5 hover:brightness-105"><i data-lucide="zap" class="w-4 h-4"></i>單字閃電戰</button>
               <button onclick="startQuiz('listening_only', '🎧 ${esc(lp.name)}情境聽力專練', { count: 6 })" class="btn-3d px-4 py-3 rounded-2xl bg-indigo-500 border-b-4 border-indigo-700 text-white font-black text-xs flex items-center justify-center gap-1.5"><i data-lucide="headphones" class="w-4 h-4"></i>純聽力專練</button>
               <button onclick="startQuiz('speaking_only', '🎙️ ${esc(lp.name)}口說跟讀專練', { count: 6 })" class="btn-3d px-4 py-3 rounded-2xl bg-duo-blue border-b-4 border-duo-blueDark text-white font-black text-xs flex items-center justify-center gap-1.5"><i data-lucide="mic" class="w-4 h-4"></i>純語音跟讀</button>
+              <button onclick="startTimeAttack()" class="col-span-2 btn-3d px-4 py-3 rounded-2xl bg-gradient-to-r from-orange-500 to-rose-500 border-b-4 border-rose-700 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 hover:brightness-105">
+                <span>⏱️ 60 秒極速生存戰</span>
+                ${state.timeAttackBest && state.timeAttackBest[state.targetLang] ? `<span class="px-2 py-0.5 rounded-full bg-black/20 text-[11px]">最高 ${state.timeAttackBest[state.targetLang]} 分</span>` : ''}
+              </button>
             </div>
           </div>
         </section>
+        ${(APP_DATA.news && APP_DATA.news.length > 0) ? (() => {
+          const latestNews = APP_DATA.news[APP_DATA.news.length - 1];
+          const newsUrl = /^https?:\/\//i.test(latestNews.source || '') ? latestNews.source : '';
+          return `
+            <section class="mb-6 bg-white border-2 border-sky-200 rounded-3xl p-4 sm:p-5 shadow-xs">
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap mb-1">
+                    <span class="px-2.5 py-0.5 rounded-full bg-sky-100 text-duo-blue text-[11px] font-black">📰 本輪時事新聞</span>
+                    ${latestNews.date ? `<span class="text-[11px] font-bold text-gray-400">${esc(latestNews.date)}</span>` : ''}
+                  </div>
+                  <h3 class="font-jp font-black text-base text-gray-900 leading-snug">${esc(latestNews.title || '最新外語新聞')}</h3>
+                  ${latestNews.summaryTarget ? `<p class="font-jp text-xs sm:text-sm font-bold text-gray-700 mt-1.5 leading-relaxed">${esc(latestNews.summaryTarget)}</p>` : ''}
+                  ${latestNews.summaryZh ? `<p class="text-xs font-bold text-gray-500 mt-1">${esc(latestNews.summaryZh)}</p>` : ''}
+                  <div class="flex items-center gap-2 flex-wrap mt-2">
+                    ${latestNews.keywords ? `<span class="text-[11px] font-extrabold text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-lg">🔑 ${esc(latestNews.keywords)}</span>` : ''}
+                    ${newsUrl ? `<a href="${esc(newsUrl)}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-black text-duo-blue hover:underline">查看原文 ↗</a>` : ''}
+                  </div>
+                </div>
+                ${latestNews.summaryTarget ? `<button onclick="speakTarget('${escJsAttr(latestNews.summaryTarget)}', 0.95)" class="btn-3d shrink-0 w-10 h-10 rounded-xl bg-sky-50 border-2 border-b-4 border-sky-200 text-duo-blue flex items-center justify-center" title="聽新聞"><i data-lucide="volume-2" class="w-4 h-4"></i></button>` : ''}
+              </div>
+            </section>
+          `;
+        })() : ''}
 
         <section class="space-y-8">
       `;
@@ -3505,7 +5244,7 @@
           ].map(f => `<button onclick="radarFilter='${f.k}'; renderRadarView();" class="p-3 rounded-2xl border-2 text-left transition ${radarFilter === f.k ? 'bg-white border-duo-blue shadow-xs' : 'bg-white/60 border-duo-border hover:bg-white'}"><p class="text-xs font-extrabold text-gray-500">${f.label}</p><p class="text-2xl font-black mt-0.5 ${f.cls}">${f.num}</p></button>`).join('')}
         </div>
         <div class="flex flex-wrap gap-2 mb-6">
-          ${categories.map(c => `<button onclick="radarCat='${esc(c)}'; renderRadarView();" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold border-2 transition ${radarCat === c ? 'bg-duo-blue border-duo-blue text-white' : 'bg-white border-duo-border text-gray-600'}">${c === 'all' ? '全部類別' : esc(c)}</button>`).join('')}
+          ${categories.map(c => `<button onclick="radarCat='${escJsAttr(c)}'; renderRadarView();" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold border-2 transition ${radarCat === c ? 'bg-duo-blue border-duo-blue text-white' : 'bg-white border-duo-border text-gray-600'}">${c === 'all' ? '全部類別' : esc(c)}</button>`).join('')}
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
           ${filtered.map(w => {
@@ -3521,10 +5260,10 @@
               <div>
                 <div class="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden mb-2.5"><div class="h-full ${t.bar} rounded-full" style="width:${w.liveScore * 10}%"></div></div>
                 <div class="flex items-center justify-between">
-                  <button onclick="speakTarget('${esc(w.content.split('（')[0])}')" class="text-xs font-extrabold text-duo-blue hover:underline flex items-center gap-1"><i data-lucide="volume-2" class="w-3.5 h-3.5"></i> 聽發音</button>
+                  <button onclick="speakTarget('${escJsAttr(w.content.split('（')[0])}')" class="text-xs font-extrabold text-duo-blue hover:underline flex items-center gap-1"><i data-lucide="volume-2" class="w-3.5 h-3.5"></i> 聽發音</button>
                   <div class="flex items-center gap-1.5">
-                    <button onclick="manualAdjustSrs('${esc(w.source)}', false)" class="px-2 py-0.5 rounded-lg border border-red-200 text-duo-red text-xs font-black hover:bg-red-50">-1</button>
-                    <button onclick="manualAdjustSrs('${esc(w.source)}', true)" class="px-2 py-0.5 rounded-lg border border-emerald-200 text-duo-green text-xs font-black hover:bg-emerald-50">+2</button>
+                    <button onclick="manualAdjustSrs('${escJsAttr(w.source)}', false)" class="px-2 py-0.5 rounded-lg border border-red-200 text-duo-red text-xs font-black hover:bg-red-50">-1</button>
+                    <button onclick="manualAdjustSrs('${escJsAttr(w.source)}', true)" class="px-2 py-0.5 rounded-lg border border-emerald-200 text-duo-green text-xs font-black hover:bg-emerald-50">+2</button>
                   </div>
                 </div>
               </div>
@@ -3644,6 +5383,91 @@
       renderFlashcardBody();
     }
 
+    function swipeFlashcardAction(action) {
+      if (!flashcardState) return;
+      const item = flashcardState.items[flashcardState.index];
+      const card = document.getElementById('fc-swipe-card');
+      flashcardState.knownCount = flashcardState.knownCount || 0;
+      flashcardState.againCount = flashcardState.againCount || 0;
+      if (action === 'know') {
+        flashcardState.knownCount++;
+        playSfx('correct');
+      } else {
+        flashcardState.againCount++;
+        if (item && !isFavorited(item.type, item.keyText)) {
+          toggleFavorite(item.type, item.keyText);
+        }
+        if (item && flashcardState.items.length > 2) {
+          const insertAt = Math.min(flashcardState.items.length, flashcardState.index + 3);
+          flashcardState.items.splice(insertAt, 0, { ...item });
+        }
+        playSfx('tap');
+      }
+      const finishStep = () => {
+        if (!flashcardState) return;
+        const len = flashcardState.items.length;
+        flashcardState.index = (flashcardState.index + 1) % len;
+        flashcardState.flipped = false;
+        renderFlashcardBody();
+      };
+      if (card) {
+        card.style.transition = 'transform 0.22s cubic-bezier(0.22,1,0.36,1), opacity 0.22s ease';
+        card.style.transform = `translate3d(${action === 'know' ? '340px' : '-340px'}, 24px, 0) rotate(${action === 'know' ? '16deg' : '-16deg'})`;
+        card.style.opacity = '0';
+        setTimeout(finishStep, 200);
+      } else {
+        finishStep();
+      }
+    }
+
+    function bindFlashcardSwipe(el) {
+      if (!el) return;
+      let startX = 0, startY = 0, dx = 0, dragging = false, moved = false;
+      const knowBadge = document.getElementById('fc-badge-know');
+      const againBadge = document.getElementById('fc-badge-again');
+
+      el.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button, a')) return;
+        dragging = true; moved = false; dx = 0;
+        startX = e.clientX; startY = e.clientY;
+        el.style.transition = 'none';
+        try { el.setPointerCapture(e.pointerId); } catch (_) {}
+      });
+
+      el.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        if (Math.abs(dx) > 8) moved = true;
+        if (!moved) return;
+        el.style.transform = `translate3d(${dx}px, ${dy * 0.14}px, 0) rotate(${dx * 0.045}deg)`;
+        const ratio = Math.min(1, Math.abs(dx) / 85);
+        if (knowBadge) knowBadge.style.opacity = dx > 12 ? String(ratio) : '0';
+        if (againBadge) againBadge.style.opacity = dx < -12 ? String(ratio) : '0';
+      });
+
+      const onEnd = () => {
+        if (!dragging) return;
+        dragging = false;
+        if (!moved) {
+          flipFlashcard();
+          return;
+        }
+        if (dx > 78) {
+          swipeFlashcardAction('know');
+        } else if (dx < -78) {
+          swipeFlashcardAction('again');
+        } else {
+          el.style.transition = 'transform 0.24s cubic-bezier(0.22,1,0.36,1)';
+          el.style.transform = 'translate3d(0,0,0) rotate(0deg)';
+          if (knowBadge) knowBadge.style.opacity = '0';
+          if (againBadge) againBadge.style.opacity = '0';
+        }
+      };
+      el.addEventListener('pointerup', onEnd);
+      el.addEventListener('pointercancel', onEnd);
+    }
+
     function renderFlashcardBody() {
       if (!flashcardState) return;
       const item = flashcardState.items[flashcardState.index];
@@ -3651,17 +5475,25 @@
       if (counter) counter.textContent = `${flashcardState.index + 1} / ${flashcardState.items.length}`;
       const fav = isFavorited(item.type, item.keyText);
       const body = document.getElementById('fc-body');
+      const knownCnt = flashcardState.knownCount || 0;
+      const againCnt = flashcardState.againCount || 0;
       body.innerHTML = `
-        <div onclick="flipFlashcard()" class="fc-card cursor-pointer select-none min-h-[240px] rounded-3xl border-2 border-b-4 ${flashcardState.flipped ? 'border-duo-green bg-emerald-50/40' : 'border-duo-blue bg-sky-50/40'} p-6 flex flex-col justify-between">
+        <div class="flex items-center justify-between text-[11px] font-black mb-2 px-1">
+          <span class="text-duo-red">← 左滑：待加強 (${againCnt})</span>
+          <span class="text-duo-green">右滑：秒懂 (${knownCnt}) →</span>
+        </div>
+        <div id="fc-swipe-card" style="touch-action: pan-y;" class="relative fc-card anim-fc-flip cursor-grab active:cursor-grabbing select-none min-h-[250px] rounded-3xl border-2 border-b-4 ${flashcardState.flipped ? 'border-duo-green bg-emerald-50/40' : 'border-duo-blue bg-sky-50/40'} p-6 flex flex-col justify-between">
+          <div id="fc-badge-know" style="opacity:0;" class="pointer-events-none absolute top-4 left-4 px-3 py-1 rounded-xl border-2 border-duo-green bg-emerald-100 text-emerald-700 font-black text-sm -rotate-12 z-10">✅ 秒懂！</div>
+          <div id="fc-badge-again" style="opacity:0;" class="pointer-events-none absolute top-4 right-4 px-3 py-1 rounded-xl border-2 border-duo-red bg-red-100 text-duo-red font-black text-sm rotate-12 z-10">🔁 待加強</div>
           <div class="flex items-center justify-between gap-2">
             <span class="px-2.5 py-1 rounded-full text-[11px] font-black ${flashcardState.flipped ? 'bg-emerald-100 text-emerald-700' : 'bg-sky-100 text-duo-blue'}">
               ${flashcardState.flipped ? '背面・中文釋義' : '正面・點擊翻面'}
             </span>
             <div class="flex items-center gap-1.5" onclick="event.stopPropagation()">
-              <button onclick="toggleFavorite('${esc(item.type)}', '${esc(item.keyText)}')" class="w-9 h-9 rounded-xl border-2 ${fav ? 'border-amber-300 bg-amber-50 text-amber-500' : 'border-duo-border bg-white text-gray-400'} flex items-center justify-center transition" title="收藏">
+              <button onclick="toggleFavorite('${escJsAttr(item.type)}', '${escJsAttr(item.keyText)}')" class="w-9 h-9 rounded-xl border-2 ${fav ? 'border-amber-300 bg-amber-50 text-amber-500' : 'border-duo-border bg-white text-gray-400'} flex items-center justify-center transition" title="收藏">
                 <i data-lucide="star" class="w-4 h-4 ${fav ? 'fill-amber-400' : ''}"></i>
               </button>
-              <button onclick="speakTarget('${esc(item.audio)}')" class="w-9 h-9 rounded-xl bg-duo-blue text-white flex items-center justify-center" title="發音">
+              <button onclick="speakTarget('${escJsAttr(item.audio)}')" class="w-9 h-9 rounded-xl bg-duo-blue text-white flex items-center justify-center" title="發音">
                 <i data-lucide="volume-2" class="w-4 h-4"></i>
               </button>
             </div>
@@ -3678,16 +5510,17 @@
             `}
           </div>
 
-          <div class="text-center text-[11px] font-bold text-gray-400">點卡片翻面</div>
+          <div class="text-center text-[11px] font-bold text-gray-400">點一下翻面・左右滑動分類</div>
         </div>
 
         <div class="grid grid-cols-3 gap-2.5 mt-4">
-          <button onclick="stepFlashcard(-1)" class="btn-3d py-2.5 rounded-xl bg-white border-2 border-b-4 border-duo-border text-gray-700 font-black text-xs">← 上一張</button>
+          <button onclick="swipeFlashcardAction('again')" class="btn-3d py-2.5 rounded-xl bg-red-50 border-2 border-b-4 border-red-200 text-duo-red font-black text-xs">🔁 待加強</button>
           <button onclick="shuffleFlashcards()" class="btn-3d py-2.5 rounded-xl bg-white border-2 border-b-4 border-duo-border text-duo-blue font-black text-xs">🔀 洗牌</button>
-          <button onclick="stepFlashcard(1)" class="btn-3d py-2.5 rounded-xl bg-duo-blue border-b-4 border-duo-blueDark text-white font-black text-xs">下一張 →</button>
+          <button onclick="swipeFlashcardAction('know')" class="btn-3d py-2.5 rounded-xl bg-duo-green border-b-4 border-duo-greenDark text-white font-black text-xs">✅ 秒懂</button>
         </div>
       `;
       lucide.createIcons();
+      bindFlashcardSwipe(document.getElementById('fc-swipe-card'));
     }
 
     function stopCommuteAudioLoop() {
@@ -3759,8 +5592,8 @@
               <p class="text-xs font-bold text-gray-500 mt-1.5 font-jp">${esc(v.example)}</p>${v.note ? `<p class="text-[11px] font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-lg mt-1.5">💡 ${esc(v.note)}</p>` : ''}
             </div>
             <div class="flex flex-col gap-1.5 shrink-0">
-              <button onclick="speakTarget('${esc(v.jp.split('/')[0])}')" class="btn-3d w-10 h-10 rounded-xl bg-sky-50 border-2 border-b-4 border-sky-200 text-duo-blue flex items-center justify-center"><i data-lucide="volume-2" class="w-4 h-4"></i></button>
-              <button onclick="toggleFavorite('vocab', '${esc(v.jp)}')" class="w-10 h-8 rounded-xl border-2 ${fav ? 'border-amber-300 bg-amber-50 text-amber-500' : 'border-duo-border bg-white text-gray-400'} flex items-center justify-center transition" title="收藏"><i data-lucide="star" class="w-3.5 h-3.5 ${fav ? 'fill-amber-400' : ''}"></i></button>
+              <button onclick="speakTarget('${escJsAttr(v.jp.split('/')[0])}')" class="btn-3d w-10 h-10 rounded-xl bg-sky-50 border-2 border-b-4 border-sky-200 text-duo-blue flex items-center justify-center"><i data-lucide="volume-2" class="w-4 h-4"></i></button>
+              <button onclick="toggleFavorite('vocab', '${escJsAttr(v.jp)}')" class="w-10 h-8 rounded-xl border-2 ${fav ? 'border-amber-300 bg-amber-50 text-amber-500' : 'border-duo-border bg-white text-gray-400'} flex items-center justify-center transition" title="收藏"><i data-lucide="star" class="w-3.5 h-3.5 ${fav ? 'fill-amber-400' : ''}"></i></button>
             </div>
           </div>`;
         }).join('')}</div>` : `<div class="text-center py-12 text-sm font-bold text-gray-400">${libraryFavOnly ? '還沒有收藏單字，點卡片右側 ⭐ 即可加入' : '找不到符合的單字'}</div>`;
@@ -3783,15 +5616,23 @@
               <p class="text-xs font-bold text-gray-600 mt-1.5 font-jp bg-duo-surface px-3 py-2 rounded-xl">${esc(g.example)}</p>${g.note ? `<p class="text-[11px] font-bold text-amber-700 bg-amber-50 px-2.5 py-1.5 rounded-lg mt-1.5">💡 ${esc(g.note)}</p>` : ''}
             </div>
             <div class="flex flex-col gap-1.5 shrink-0">
-              <button onclick="speakTarget('${esc(splitExampleParts(g.example).target)}')" class="btn-3d w-10 h-10 rounded-xl bg-emerald-50 border-2 border-b-4 border-emerald-200 text-duo-green flex items-center justify-center"><i data-lucide="volume-2" class="w-4 h-4"></i></button>
-              <button onclick="toggleFavorite('grammar', '${esc(g.pattern)}')" class="w-10 h-8 rounded-xl border-2 ${fav ? 'border-amber-300 bg-amber-50 text-amber-500' : 'border-duo-border bg-white text-gray-400'} flex items-center justify-center transition" title="收藏"><i data-lucide="star" class="w-3.5 h-3.5 ${fav ? 'fill-amber-400' : ''}"></i></button>
+              <button onclick="speakTarget('${escJsAttr(splitExampleParts(g.example).target)}')" class="btn-3d w-10 h-10 rounded-xl bg-emerald-50 border-2 border-b-4 border-emerald-200 text-duo-green flex items-center justify-center"><i data-lucide="volume-2" class="w-4 h-4"></i></button>
+              <button onclick="toggleFavorite('grammar', '${escJsAttr(g.pattern)}')" class="w-10 h-8 rounded-xl border-2 ${fav ? 'border-amber-300 bg-amber-50 text-amber-500' : 'border-duo-border bg-white text-gray-400'} flex items-center justify-center transition" title="收藏"><i data-lucide="star" class="w-3.5 h-3.5 ${fav ? 'fill-amber-400' : ''}"></i></button>
             </div>
           </div>`;
         }).join('')}</div>` : `<div class="text-center py-12 text-sm font-bold text-gray-400">${libraryFavOnly ? '還沒有收藏語法，點卡片右側 ⭐ 即可加入' : '找不到符合的語法'}</div>`;
       } else {
-        const list = APP_DATA.katakana.filter(k => !q || k.kata.toLowerCase().includes(q) || k.hira.toLowerCase().includes(q) || k.romaji.toLowerCase().includes(q) || k.mnemonic.toLowerCase().includes(q));
-        const gridCols = lp.specialMode === 'katakana' || lp.specialMode === 'hangul' ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-5' : 'grid-cols-1 md:grid-cols-2';
-        contentHtml = `<div class="grid ${gridCols} gap-3">${list.map(k => `<button onclick="speakTarget('${esc(k.kata)}')" class="btn-3d text-left bg-white border-2 border-b-4 border-duo-border hover:border-duo-blue rounded-2xl p-3.5 transition"><div class="flex items-baseline justify-between gap-2"><span class="${lp.specialMode === 'katakana' || lp.specialMode === 'hangul' ? 'text-3xl' : 'text-lg'} font-black font-jp text-gray-900">${esc(k.kata)}</span>${!state.hideReading ? `<span class="text-sm font-black text-duo-orange">${esc(k.romaji)}</span>` : ''}</div><p class="text-xs font-bold text-gray-400 mt-0.5">${esc(k.hira)}${k.row ? '｜' + esc(k.row) : ''}</p><p class="text-[11px] font-bold text-gray-600 mt-2 line-clamp-2">${esc(k.mnemonic)}</p><p class="text-[11px] font-extrabold text-duo-blue mt-1.5 truncate">${esc(k.loanword)}</p></button>`).join('')}</div>`;
+        const list = APP_DATA.katakana.filter(k => !q || k.kata.toLowerCase().includes(q) || k.hira.toLowerCase().includes(q) || k.romaji.toLowerCase().includes(q) || k.mnemonic.toLowerCase().includes(q) || String(k.loanword || '').toLowerCase().includes(q));
+        const hasHangulRules = lp.specialMode === 'hangul' && list.some(k => /[\u4E00-\u9FFF]/.test(String(k.kata || '')) || String(k.kata || '').length > 6);
+        const gridCols = (lp.specialMode === 'katakana' || (lp.specialMode === 'hangul' && !hasHangulRules)) ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-5' : 'grid-cols-1 md:grid-cols-2';
+        contentHtml = `<div class="grid ${gridCols} gap-3">${list.map(k => {
+          if (hasHangulRules) {
+            const koWords = String(k.loanword || k.hira || '').replace(/\[[^\]]*\]|（[^）]*）|\([^)]*\)/g, ' ').match(/[가-힣]{2,}(?:\s+[가-힣]+)*/g);
+            const audioSample = koWords ? koWords.slice(0, 2).join(', ') : (String(k.hira || '').match(/[가-힣ㄱ-ㅎㅏ-ㅣ]+/g) || ['']).slice(0, 2).join(', ');
+            return `<button onclick="${audioSample ? `speakTarget('${escJsAttr(audioSample)}')` : ''}" class="btn-3d text-left bg-white border-2 border-b-4 border-duo-border hover:border-duo-blue rounded-2xl p-4 transition"><div class="flex items-baseline justify-between gap-2"><span class="text-lg font-black font-jp text-gray-900">${esc(k.hira || k.row)}</span>${!state.hideReading && k.romaji ? `<span class="text-xs font-black text-duo-orange shrink-0">${esc(k.romaji)}</span>` : ''}</div><p class="text-[11px] font-extrabold text-gray-400 mt-0.5">${esc(k.row)}</p><p class="text-xs font-bold text-gray-700 mt-2 leading-relaxed">${esc(k.kata)}</p>${k.mnemonic ? `<p class="text-[11px] font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-lg mt-2">💡 ${esc(k.mnemonic)}</p>` : ''}${k.loanword ? `<p class="text-xs font-extrabold text-duo-blue mt-2 font-jp">🔊 ${esc(k.loanword)}</p>` : ''}</button>`;
+          }
+          return `<button onclick="speakTarget('${escJsAttr(k.kata)}')" class="btn-3d text-left bg-white border-2 border-b-4 border-duo-border hover:border-duo-blue rounded-2xl p-3.5 transition"><div class="flex items-baseline justify-between gap-2"><span class="${lp.specialMode === 'katakana' || lp.specialMode === 'hangul' ? 'text-3xl' : 'text-lg'} font-black font-jp text-gray-900">${esc(k.kata)}</span>${!state.hideReading ? `<span class="text-sm font-black text-duo-orange">${esc(k.romaji)}</span>` : ''}</div><p class="text-xs font-bold text-gray-400 mt-0.5">${esc(k.hira)}${k.row ? '｜' + esc(k.row) : ''}</p><p class="text-[11px] font-bold text-gray-600 mt-2 line-clamp-2">${esc(k.mnemonic)}</p><p class="text-[11px] font-extrabold text-duo-blue mt-1.5 truncate">${esc(k.loanword)}</p></button>`;
+        }).join('')}</div>`;
       }
 
       const showStudyTools = librarySubTab === 'vocab' || librarySubTab === 'grammar';
@@ -3807,7 +5648,7 @@
 
       document.getElementById('main-content').innerHTML = `
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
-          <h2 class="text-2xl font-black text-gray-800">${lp.flag} ${lp.name}圖鑑</h2>
+          <h2 class="text-2xl font-black text-gray-800">${lp.flag} ${lp.name}字典</h2>
           <div class="relative w-full sm:w-64"><i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i><input type="text" value="${esc(librarySearch)}" oninput="librarySearch=this.value; renderLibraryView();" placeholder="搜尋單字、語法或${esc(lp.specialLabel)}..." class="w-full pl-10 pr-4 py-2.5 rounded-2xl border-2 border-duo-border bg-white text-sm font-bold focus:outline-none focus:border-duo-blue" /></div>
         </div>
         <div class="flex gap-2 mb-3 overflow-x-auto pb-1">
@@ -3831,10 +5672,12 @@
       const lp = getLangProfile();
       const prefs = getPromptPrefs(state.targetLang);
       const goalOpts = PROMPT_BUILDER_OPTIONS.goalsByLang[state.targetLang] || PROMPT_BUILDER_OPTIONS.goalsByLang.ja;
+      const themeOpts = PROMPT_BUILDER_OPTIONS.themesByLang[state.targetLang] || PROMPT_BUILDER_OPTIONS.themesByLang.ja;
+      const newsOpts = PROMPT_BUILDER_OPTIONS.newsSourcesByLang[state.targetLang] || PROMPT_BUILDER_OPTIONS.newsSourcesByLang.ja;
       const activePrompt = buildGeminiPrompt(state.targetLang);
       const renderPills = (field, opts) => opts.map(opt => {
         const active = (prefs[field] || []).includes(opt);
-        return `<button type="button" onclick="togglePromptPref('${field}', '${esc(opt)}')" class="px-3 py-1.5 rounded-xl border-2 text-xs font-black transition ${active ? 'bg-duo-purple border-duo-purpleDark text-white shadow-xs' : 'bg-white border-duo-border text-gray-600 hover:border-duo-purple'}">${esc(opt)}</button>`;
+        return `<button type="button" onclick="togglePromptPref('${field}', '${escJsAttr(opt)}')" class="px-3 py-1.5 rounded-xl border-2 text-xs font-black transition ${active ? 'bg-duo-purple border-duo-purpleDark text-white shadow-xs' : 'bg-white border-duo-border text-gray-600 hover:border-duo-purple'}">${esc(opt)}</button>`;
       }).join('');
       document.getElementById('main-content').innerHTML = `
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
@@ -3858,29 +5701,31 @@
 
           <div class="space-y-4 mb-5">
             <div>
-              <p class="text-xs font-black text-gray-500 mb-2">🎯 學習目標（可複選）</p>
+              <p class="text-xs font-black text-gray-500 mb-2">1. 🎯 學習目標（可複選）</p>
               <div class="flex flex-wrap gap-2">${renderPills('goals', goalOpts)}</div>
             </div>
             <div>
-              <p class="text-xs font-black text-gray-500 mb-2">🎬 偏好題材（可複選）</p>
-              <div class="flex flex-wrap gap-2">${renderPills('materials', PROMPT_BUILDER_OPTIONS.materials)}</div>
+              <p class="text-xs font-black text-gray-500 mb-2">2. ✨ 想學的主題與題材（可複選）</p>
+              <div class="flex flex-wrap gap-2 mb-2">${renderPills('themes', themeOpts)}</div>
+              <input type="text" value="${esc(prefs.customInterest || '')}" oninput="setPromptCustomInterest(this.value)" placeholder="其他想學的主題（選填，例如：咖啡廳、烘焙、棒球...）" class="w-full px-3.5 py-2 rounded-xl border-2 border-duo-border bg-white text-xs font-bold focus:outline-none focus:border-duo-purple" />
             </div>
             <div>
-              <p class="text-xs font-black text-gray-500 mb-2">💪 強化方向（可複選）</p>
-              <div class="flex flex-wrap gap-2">${renderPills('focuses', state.targetLang === 'ja' ? ['五十音強化', ...PROMPT_BUILDER_OPTIONS.focuses] : PROMPT_BUILDER_OPTIONS.focuses)}</div>
-            </div>
-            <div>
-              <p class="text-xs font-black text-gray-500 mb-2">✨ 興趣主題（可複選）</p>
-              <div class="flex flex-wrap gap-2 mb-2">${renderPills('interests', PROMPT_BUILDER_OPTIONS.interests)}</div>
-              <input type="text" value="${esc(prefs.customInterest || '')}" oninput="setPromptCustomInterest(this.value)" placeholder="其他想學的興趣主題（選填，例如：咖啡廳、烘焙、棒球...）" class="w-full px-3.5 py-2 rounded-xl border-2 border-duo-border bg-white text-xs font-bold focus:outline-none focus:border-duo-purple" />
-            </div>
-            <div>
-              <p class="text-xs font-black text-gray-500 mb-2">📝 每日題目數量</p>
+              <p class="text-xs font-black text-gray-500 mb-2">3. 📝 每日題數</p>
               <div class="grid grid-cols-4 gap-2">
                 ${PROMPT_BUILDER_OPTIONS.dailyCounts.map(cnt => `
                   <button type="button" onclick="setPromptDailyCount(${cnt})" class="btn-3d py-2 rounded-xl border-2 border-b-4 text-xs sm:text-sm font-black transition ${prefs.dailyCount === cnt ? 'bg-duo-purple border-duo-purpleDark text-white' : 'bg-white border-duo-border text-gray-600 hover:border-duo-purple'}">${cnt} 題</button>
                 `).join('')}
               </div>
+            </div>
+            <div class="pt-2 border-t border-duo-border/70">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <p class="text-xs font-black text-gray-500">4. 📰 資源搜集與每輪相關新聞</p>
+                <button type="button" onclick="togglePromptNews()" class="px-2.5 py-1 rounded-xl border-2 text-[11px] font-black transition ${prefs.enableNews !== false ? 'bg-emerald-50 border-duo-green text-emerald-700' : 'bg-gray-100 border-duo-border text-gray-400'}">${prefs.enableNews !== false ? '✅ 每輪更新 1 則新聞入考題' : '⏸ 暫不收錄新聞'}</button>
+              </div>
+              ${prefs.enableNews !== false ? `
+                <div class="flex flex-wrap gap-2 mb-2">${renderPills('newsSources', newsOpts)}</div>
+                <input type="text" value="${esc(prefs.customResource || '')}" oninput="setPromptCustomResource(this.value)" placeholder="自訂資源來源（選填，例如：某個媒體網站、Podcast、作品或頻道名...）" class="w-full px-3.5 py-2 rounded-xl border-2 border-duo-border bg-white text-xs font-bold focus:outline-none focus:border-duo-purple" />
+              ` : ''}
             </div>
           </div>
 
@@ -3955,9 +5800,16 @@
                     class="w-full px-4 py-3 rounded-2xl border-2 border-duo-border bg-white font-mono text-xs sm:text-sm font-bold focus:outline-none focus:border-duo-blue" />
                 </div>
               </div>
-              <button onclick="saveAndTestGasSync()" class="btn-3d w-full py-3 rounded-2xl bg-duo-blue border-b-4 border-duo-blueDark text-white font-black text-sm flex items-center justify-center gap-2 hover:brightness-105">
-                <i data-lucide="refresh-cw" class="w-4 h-4"></i>儲存並立即同步題庫
-              </button>
+              <div class="flex flex-col sm:flex-row gap-2.5">
+                <button onclick="saveAndTestGasSync()" class="btn-3d flex-1 py-3 rounded-2xl bg-duo-blue border-b-4 border-duo-blueDark text-white font-black text-sm flex items-center justify-center gap-2 hover:brightness-105">
+                  <i data-lucide="refresh-cw" class="w-4 h-4"></i>儲存並立即同步題庫
+                </button>
+                ${state.gasUrl ? `
+                  <button onclick="copyQuickBindLink()" class="btn-3d sm:w-auto px-4 py-3 rounded-2xl bg-white border-2 border-b-4 border-duo-purple text-duo-purpleDark font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 hover:bg-purple-50 shrink-0">
+                    <i data-lucide="link-2" class="w-4 h-4"></i>複製快速綁定連結
+                  </button>
+                ` : ''}
+              </div>
             </div>
           </div>
         </div>
@@ -4272,9 +6124,52 @@
 
     if ('speechSynthesis' in window) {
       window.speechSynthesis.getVoices();
-      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+      window.speechSynthesis.onvoiceschanged = () => { window.speechSynthesis.getVoices(); const vm = document.getElementById('voice-modal'); if (vm && !vm.classList.contains('hidden')) renderVoiceModalBody(); };
     }
 
+    function copyQuickBindLink() {
+      if (!state.gasUrl) { showToast('請先綁定試算表網址', 'error'); return; }
+      const base = (window.location.origin && window.location.origin !== 'null')
+        ? `${window.location.origin}${window.location.pathname}`
+        : window.location.href.split('?')[0];
+      const params = new URLSearchParams();
+      params.set('lang', state.targetLang || 'ja');
+      params.set('gas', state.gasUrl);
+      if (state.gasToken) params.set('token', state.gasToken);
+      const url = `${base}?${params.toString()}`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(() => {
+          playSfx('tap');
+          showToast('🔗 已複製專屬快速綁定連結！換裝置點開即自動同步', 'info');
+        }).catch(() => fallbackCopyText(url, '已複製專屬快速綁定連結！'));
+      } else fallbackCopyText(url, '已複製專屬快速綁定連結！');
+    }
+
+    function applyUrlQuickBind() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const gas = (params.get('gas') || '').trim();
+        if (!gas || !gas.startsWith('https://script.google.com/')) return;
+        const lang = (params.get('lang') || '').trim();
+        const token = (params.get('token') || '').trim();
+        if (lang && LANG_PROFILES[lang]) state.targetLang = lang;
+        if (!state.langConfigs) state.langConfigs = {};
+        state.langConfigs[state.targetLang] = { gasUrl: gas, gasToken: token };
+        state.gasUrl = gas;
+        state.gasToken = token;
+        state.onboarded = true;
+        APP_DATA = loadCachedData(state.targetLang);
+        saveState();
+        populateLanguageSelectors();
+        if (window.history && window.history.replaceState) {
+          window.history.replaceState({}, '', window.location.pathname);
+        }
+        const lp = getLangProfile();
+        showToast(`✅ 已自動綁定「${lp.name}」雲端試算表，同步中...`, 'info');
+      } catch (e) {}
+    }
+
+    applyUrlQuickBind();
     applyDarkMode();
     setupPwaManifest();
     renderCurrentView();
