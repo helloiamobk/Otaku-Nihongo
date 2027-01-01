@@ -359,7 +359,7 @@
   </aside>
 
   <!-- Main Column -->
-  <div class="flex-1 min-w-0 flex flex-col min-h-screen pb-20 md:pb-0">
+  <div class="flex-1 min-w-0 flex flex-col min-h-screen pb-24 md:pb-0" style="padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));">
     <!-- Top Stats Header -->
     <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b-2 border-duo-border px-3 md:px-8 py-2.5 sm:py-3 flex items-center justify-between gap-1.5 sm:gap-2">
       <div class="flex items-center gap-1.5 sm:gap-2 md:hidden min-w-0">
@@ -397,7 +397,7 @@
   </div>
 
   <!-- Mobile Bottom Navigation -->
-  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t-2 border-duo-border px-2 py-1.5 flex justify-around items-center" id="mobile-nav">
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t-2 border-duo-border px-2 pt-1.5 flex justify-around items-center" style="padding-bottom: calc(0.4rem + env(safe-area-inset-bottom, 0px));" id="mobile-nav">
     <button data-tab="learn" class="nav-btn flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-xs font-extrabold">
       <i data-lucide="map" class="w-5 h-5"></i><span>地圖</span>
     </button>
@@ -495,7 +495,7 @@
     // 1. MULTI-LANGUAGE PROFILES & EMBEDDED CONFIG
     // =========================================================================
     const PRESET_CLOUD_CONFIG = { targetLang: "ja", gasUrl: "", gasToken: "", langConfigs: {} };
-    const GAS_SCRIPT_SOURCE = "// ============================================================\n// 哈士奇學語言 雙向雲端同步 API（貼到《語言學習紀錄表》Apps Script）\n// 支援日語、英語、韓語、西班牙語、法語、德語等所有目標語言\n// ============================================================\nconst SYNC_TOKEN = ''; // 可選填自訂密碼（例：'my-lang-2026'），留空則不驗證密碼\n\nfunction formatDateCell(val) {\n  if (!val) return '';\n  if (val instanceof Date) {\n    return Utilities.formatDate(val, 'Asia/Taipei', 'yyyy-MM-dd');\n  }\n  const s = String(val).trim();\n  if (/^\\d{4}-\\d{2}-\\d{2}/.test(s)) return s.slice(0, 10);\n  const parsed = new Date(s);\n  if (!isNaN(parsed.getTime())) {\n    return Utilities.formatDate(parsed, 'Asia/Taipei', 'yyyy-MM-dd');\n  }\n  return s.slice(0, 10);\n}\n\nfunction getSrsTierLabel(score) {\n  if (score >= 10) return '已熟記（畢業）';\n  if (score >= 7) return '綠燈（低頻抽查）';\n  if (score >= 4) return '黃燈（中頻複習）';\n  return '紅燈（高頻必考）';\n}\n\nfunction jsonOut(obj) {\n  return ContentService\n    .createTextOutput(JSON.stringify(obj))\n    .setMimeType(ContentService.MimeType.JSON);\n}\n\n// 1. 拉取《語言學習紀錄表》最新題庫與章節 (GET)\nfunction doGet(e) {\n  try {\n    const token = (e && e.parameter && e.parameter.token) ? e.parameter.token : '';\n    if (SYNC_TOKEN && token !== SYNC_TOKEN) {\n      return jsonOut({ ok: false, error: 'Invalid sync token' });\n    }\n    const ss = SpreadsheetApp.getActiveSpreadsheet();\n\n    const readRows = (names, startRow) => {\n      const list = Array.isArray(names) ? names : [names];\n      for (let i = 0; i < list.length; i++) {\n        const sh = ss.getSheetByName(list[i]);\n        if (sh && sh.getLastRow() >= startRow) {\n          return sh.getRange(startRow, 1, sh.getLastRow() - startRow + 1, sh.getLastColumn()).getValues();\n        }\n      }\n      return [];\n    };\n\n    const vocab = readRows(['單字庫', '詞彙庫'], 2)\n      .filter(r => r[1])\n      .map((r, i) => ({\n        id: 'v' + (i + 1),\n        date: formatDateCell(r[0]),\n        jp: String(r[1] || '').trim(),\n        kana: String(r[2] || '').trim(),\n        zh: String(r[3] || '').trim(),\n        pos: String(r[4] || '').trim(),\n        example: String(r[5] || '').trim(),\n        status: String(r[6] || '待複習').trim(),\n        theme: String(r[7] || '').trim(),\n        note: String(r[8] || '').trim()\n      }));\n\n    const grammar = readRows(['語法筆記', '文法筆記'], 2)\n      .filter(r => r[1])\n      .map((r, i) => ({\n        id: 'g' + (i + 1),\n        date: formatDateCell(r[0]),\n        pattern: String(r[1] || '').trim(),\n        structure: String(r[2] || '').trim(),\n        meaning: String(r[3] || '').trim(),\n        example: String(r[4] || '').trim(),\n        status: String(r[5] || '待複習').trim(),\n        theme: String(r[6] || '').trim(),\n        note: String(r[7] || '').trim()\n      }));\n\n    const coreTabs = ['主題課綱總覽', '單字庫', '語法筆記', '弱項與錯題追蹤', '每日測驗紀錄', '教學規範與計分', '新聞資源庫', '時事新聞庫', '新聞資源'];\n    const specialTabNames = [\n      '片假名與五十音',\n      '專項強化',\n      '片語與發音',\n      '韓文四十音與發音規則',\n      '動詞變位與發音',\n      '動詞變位與連誦',\n      '格位詞性與變位'\n    ];\n    let detectedSpecialTab = '';\n    for (let i = 0; i < specialTabNames.length; i++) {\n      if (ss.getSheetByName(specialTabNames[i])) { detectedSpecialTab = specialTabNames[i]; break; }\n    }\n    if (!detectedSpecialTab) {\n      const allSheets = ss.getSheets();\n      for (let i = 0; i < allSheets.length; i++) {\n        const sName = allSheets[i].getName();\n        if (coreTabs.indexOf(sName) === -1) { detectedSpecialTab = sName; break; }\n      }\n    }\n    const katakana = readRows(detectedSpecialTab ? [detectedSpecialTab] : specialTabNames, 2)\n      .filter(r => r[3] || r[2])\n      .map((r, i) => ({\n        id: 'k' + (i + 1),\n        date: formatDateCell(r[0]),\n        row: String(r[1] || '').trim(),\n        hira: String(r[2] || '').trim(),\n        kata: String(r[3] || r[2] || '').trim(),\n        romaji: String(r[4] || '').trim(),\n        mnemonic: String(r[5] || '').trim(),\n        loanword: String(r[6] || '').trim(),\n        theme: String(r[7] || '').trim(),\n        note: String(r[8] || '').trim()\n      }));\n\n    const weakPoints = readRows(['弱項與錯題追蹤'], 2)\n      .filter(r => r[3])\n      .map((r, i) => ({\n        id: 'w' + (i + 1),\n        date: formatDateCell(r[0]),\n        source: String(r[1] || '').trim(),\n        category: String(r[2] || '').trim(),\n        content: String(r[3] || '').trim(),\n        score: Number(r[4]) || 0,\n        tier: String(r[5] || '').trim(),\n        status: String(r[6] || '複習中').trim(),\n        theme: String(r[7] || '').trim(),\n        note: String(r[8] || '').trim()\n      }));\n\n    const quizHistoryRaw = (() => {\n      const sh = ss.getSheetByName('每日測驗紀錄');\n      if (!sh || sh.getLastRow() < 2) return [];\n      const scanRows = Math.min(15, sh.getLastRow());\n      const preview = sh.getRange(1, 1, scanRows, Math.min(8, sh.getLastColumn())).getValues();\n      let startRow = 7;\n      for (let i = 0; i < preview.length; i++) {\n        if (String(preview[i][0] || '').trim() === '日期') { startRow = i + 2; break; }\n      }\n      if (sh.getLastRow() < startRow) return [];\n      return sh.getRange(startRow, 1, sh.getLastRow() - startRow + 1, sh.getLastColumn()).getValues();\n    })();\n    const quizHistory = quizHistoryRaw\n      .filter(r => {\n        const dStr = formatDateCell(r[0]);\n        const tStr = String(r[1] || '').trim();\n        if (!tStr || tStr === '當日主題' || dStr === '日期') return false;\n        if (/^\\d+(\\.\\d+)?$/.test(dStr) && /^\\d+(\\.\\d+)?$/.test(tStr)) return false;\n        return true;\n      })\n      .map(r => ({\n        date: formatDateCell(r[0]),\n        topic: String(r[1] || '').trim(),\n        katakanaUnit: String(r[2] || '').trim(),\n        total: Number(r[3]) || 0,\n        correct: Number(r[4]) || 0,\n        notes: String(r[5] || '').trim(),\n        theme: String(r[6] || '').trim(),\n        cycleStep: String(r[7] || '').trim()\n      }));\n\n    const themes = [];\n    const shThemes = ss.getSheetByName('主題課綱總覽');\n    if (shThemes && shThemes.getLastRow() >= 5) {\n      const tRows = shThemes.getRange(5, 1, shThemes.getLastRow() - 4, Math.min(12, shThemes.getLastColumn())).getValues();\n      for (let i = 0; i < tRows.length; i++) {\n        const code = String(tRows[i][0] || '').trim();\n        if (!code || code === '合計' || code.indexOf('未來多元主題') !== -1) break;\n        if (/^T\\d+/i.test(code)) {\n          themes.push({\n            id: code,\n            name: String(tRows[i][1] || '').trim(),\n            fullLabel: code + '｜' + String(tRows[i][1] || '').trim(),\n            category: String(tRows[i][2] || '').trim(),\n            cycleRule: String(tRows[i][3] || '').trim(),\n            dateRange: String(tRows[i][4] || '').trim(),\n            status: String(tRows[i][5] || '').trim(),\n            focus: String(tRows[i][11] || '').trim()\n          });\n        }\n      }\n    }\n\n    const news = readRows(['新聞資源庫', '時事新聞庫', '新聞資源'], 2)\n      .filter(r => (r[1] || r[3]) && String(r[0] || '').trim() !== '日期' && String(r[1] || '').trim() !== '新聞標題')\n      .map((r, i) => ({\n        id: 'n' + (i + 1),\n        date: formatDateCell(r[0]),\n        title: String(r[1] || '').trim(),\n        source: String(r[2] || '').trim(),\n        summaryTarget: String(r[3] || '').trim(),\n        summaryZh: String(r[4] || '').trim(),\n        keywords: String(r[5] || '').trim(),\n        theme: String(r[6] || '').trim()\n      }));\n\n    return jsonOut({\n      ok: true,\n      syncedAt: new Date().toISOString(),\n      data: { vocab, grammar, katakana, weakPoints, quizHistory, themes, news, specialTabName: detectedSpecialTab }\n    });\n  } catch (err) {\n    return jsonOut({ ok: false, error: String(err) });\n  }\n}\n\n// 2. 寫回測驗成績與 SRS 弱項分數 (POST, Content-Type: text/plain)\nfunction doPost(e) {\n  try {\n    const body = JSON.parse(e.postData.contents || '{}');\n    if (SYNC_TOKEN && body.token !== SYNC_TOKEN) {\n      return jsonOut({ ok: false, error: 'Invalid sync token' });\n    }\n    const ss = SpreadsheetApp.getActiveSpreadsheet();\n    const todayStr = Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy-MM-dd HH:mm');\n    // 0. 連動更改或建立「專項強化」分頁名稱\n    if (body.action === 'renameSpecialTab' && body.newTabName) {\n      const cleanName = String(body.newTabName).replace(/[*?:\\/\\\\\\[\\]]/g, '').trim().slice(0, 30);\n      if (!cleanName) return jsonOut({ ok: false, error: '無效的分頁名稱' });\n      const coreTabs = ['主題課綱總覽', '單字庫', '語法筆記', '弱項與錯題追蹤', '每日測驗紀錄', '教學規範與計分'];\n      if (coreTabs.indexOf(cleanName) !== -1) return jsonOut({ ok: false, error: '不可與系統核心分頁同名' });\n      const specialTabNames = ['片假名與五十音', '專項強化', '片語與發音', '韓文四十音與發音規則', '動詞變位與發音', '動詞變位與連誦', '格位詞性與變位'];\n      let targetSh = ss.getSheetByName(cleanName);\n      if (!targetSh) {\n        for (let i = 0; i < specialTabNames.length; i++) {\n          const cand = ss.getSheetByName(specialTabNames[i]);\n          if (cand) { targetSh = cand; break; }\n        }\n      }\n      if (!targetSh) {\n        const allSheets = ss.getSheets();\n        for (let i = 0; i < allSheets.length; i++) {\n          if (coreTabs.indexOf(allSheets[i].getName()) === -1) { targetSh = allSheets[i]; break; }\n        }\n      }\n      if (targetSh) {\n        if (targetSh.getName() !== cleanName) targetSh.setName(cleanName);\n      } else {\n        targetSh = ss.insertSheet(cleanName);\n        targetSh.appendRow(['學習日期', '分類／行別', '對應項／原型', '強化重點', '讀音／拼音', '記憶小訣竅', '高頻範例', '所屬主題']);\n      }\n      return jsonOut({ ok: true, specialTabName: cleanName, renamed: true });\n    }\n\n    let updatedQuizRow = false;\n    let updatedWeakCount = 0;\n\n    // A. 更新「每日測驗紀錄」\n    if (body.session) {\n      const s = body.session;\n      const shQuiz = ss.getSheetByName('每日測驗紀錄');\n      if (shQuiz) {\n        const lastRow = shQuiz.getLastRow();\n        if (lastRow >= 7 && s.sheetTopic) {\n          const vals = shQuiz.getRange(7, 1, lastRow - 6, 6).getValues();\n          for (let i = vals.length - 1; i >= 0; i--) {\n            const rowTopic = String(vals[i][1] || '').trim();\n            if (rowTopic === s.sheetTopic) {\n              const rowNum = 7 + i;\n              const noteText = 'App 完課同步（' + todayStr + '）：得分 ' + s.correct + '/' + s.total + '（' + s.acc + '%，+' + s.xp + ' XP）';\n              shQuiz.getRange(rowNum, 4, 1, 3).setValues([[s.total, s.correct, noteText]]);\n              updatedQuizRow = true;\n              break;\n            }\n          }\n        }\n        if (!updatedQuizRow) {\n          const dateOnly = Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy-MM-dd');\n          shQuiz.appendRow([\n            dateOnly,\n            '[App] ' + (s.title || '自主特訓'),\n            s.katakanaUnit || '多題型混合',\n            s.total,\n            s.correct,\n            'App 完課同步（' + todayStr + '）：得分 ' + s.correct + '/' + s.total + '（' + s.acc + '%，+' + s.xp + ' XP）'\n          ]);\n          updatedQuizRow = true;\n        }\n      }\n    }\n\n    // B. 更新「弱項與錯題追蹤」SRS 分數\n    if (Array.isArray(body.srsUpdates) && body.srsUpdates.length > 0) {\n      const shWeak = ss.getSheetByName('弱項與錯題追蹤');\n      if (shWeak && shWeak.getLastRow() >= 2) {\n        const vals = shWeak.getRange(2, 1, shWeak.getLastRow() - 1, 7).getValues();\n        body.srsUpdates.forEach(u => {\n          for (let i = 0; i < vals.length; i++) {\n            const srcMatch = String(vals[i][1] || '').trim() === String(u.source || '').trim();\n            const contentMatch = String(vals[i][3] || '').trim() === String(u.content || '').trim();\n            if (srcMatch || contentMatch) {\n              const rowNum = 2 + i;\n              const newScore = Math.max(0, Math.min(10, Number(u.newScore)));\n              const tier = getSrsTierLabel(newScore);\n              const status = newScore >= 10 ? '已畢業（App 同步）' : '複習中（App 同步 ' + todayStr + '）';\n              shWeak.getRange(rowNum, 5, 1, 3).setValues([[newScore, tier, status]]);\n              updatedWeakCount++;\n              break;\n            }\n          }\n        });\n      }\n    }\n\n    return jsonOut({\n      ok: true,\n      updatedQuizRow: updatedQuizRow,\n      updatedWeakCount: updatedWeakCount,\n      syncedAt: new Date().toISOString()\n    });\n  } catch (err) {\n    return jsonOut({ ok: false, error: String(err) });\n  }\n}\n";
+    const GAS_SCRIPT_SOURCE = "// ============================================================\n// 哈士奇學語言 雙向雲端同步 API（貼到《語言學習紀錄表》Apps Script）\n// 支援日語、英語、韓語、西班牙語、法語、德語等所有目標語言\n// ============================================================\nconst SYNC_TOKEN = ''; // 可選填自訂密碼（例：'my-lang-2026'），留空則不驗證密碼\n\nfunction formatDateCell(val) {\n  if (!val) return '';\n  if (val instanceof Date) {\n    return Utilities.formatDate(val, 'Asia/Taipei', 'yyyy-MM-dd');\n  }\n  const s = String(val).trim();\n  if (/^\\d{4}-\\d{2}-\\d{2}/.test(s)) return s.slice(0, 10);\n  const parsed = new Date(s);\n  if (!isNaN(parsed.getTime())) {\n    return Utilities.formatDate(parsed, 'Asia/Taipei', 'yyyy-MM-dd');\n  }\n  return s.slice(0, 10);\n}\n\nfunction getSrsTierLabel(score) {\n  if (score >= 10) return '已熟記（畢業）';\n  if (score >= 7) return '綠燈（低頻抽查）';\n  if (score >= 4) return '黃燈（中頻複習）';\n  return '紅燈（高頻必考）';\n}\n\nfunction jsonOut(obj) {\n  return ContentService\n    .createTextOutput(JSON.stringify(obj))\n    .setMimeType(ContentService.MimeType.JSON);\n}\n\n// 1. 拉取《語言學習紀錄表》最新題庫與章節 (GET)\nfunction doGet(e) {\n  try {\n    const token = (e && e.parameter && e.parameter.token) ? e.parameter.token : '';\n    if (SYNC_TOKEN && token !== SYNC_TOKEN) {\n      return jsonOut({ ok: false, error: 'Invalid sync token' });\n    }\n    const ss = SpreadsheetApp.getActiveSpreadsheet();\n\n    const readRows = (names, startRow) => {\n      const list = Array.isArray(names) ? names : [names];\n      for (let i = 0; i < list.length; i++) {\n        const sh = ss.getSheetByName(list[i]);\n        if (sh && sh.getLastRow() >= startRow) {\n          return sh.getRange(startRow, 1, sh.getLastRow() - startRow + 1, sh.getLastColumn()).getValues();\n        }\n      }\n      return [];\n    };\n\n    const vocab = readRows(['單字庫', '詞彙庫'], 2)\n      .filter(r => r[1])\n      .map((r, i) => ({\n        id: 'v' + (i + 1),\n        date: formatDateCell(r[0]),\n        jp: String(r[1] || '').trim(),\n        kana: String(r[2] || '').trim(),\n        zh: String(r[3] || '').trim(),\n        pos: String(r[4] || '').trim(),\n        example: String(r[5] || '').trim(),\n        status: String(r[6] || '待複習').trim(),\n        theme: String(r[7] || '').trim(),\n        note: String(r[8] || '').trim()\n      }));\n\n    const grammar = readRows(['語法筆記', '文法筆記'], 2)\n      .filter(r => r[1])\n      .map((r, i) => ({\n        id: 'g' + (i + 1),\n        date: formatDateCell(r[0]),\n        pattern: String(r[1] || '').trim(),\n        structure: String(r[2] || '').trim(),\n        meaning: String(r[3] || '').trim(),\n        example: String(r[4] || '').trim(),\n        status: String(r[5] || '待複習').trim(),\n        theme: String(r[6] || '').trim(),\n        note: String(r[7] || '').trim()\n      }));\n\n    const coreTabs = ['主題課綱總覽', '單字庫', '語法筆記', '弱項與錯題追蹤', '每日測驗紀錄', '教學規範與計分', '新聞資源庫', '時事新聞庫', '新聞資源'];\n    const specialTabNames = [\n      '片假名與五十音',\n      '專項強化',\n      '片語與發音',\n      '韓文四十音與發音規則',\n      '動詞變位與發音',\n      '動詞變位與連誦',\n      '格位詞性與變位'\n    ];\n    let detectedSpecialTab = '';\n    for (let i = 0; i < specialTabNames.length; i++) {\n      if (ss.getSheetByName(specialTabNames[i])) { detectedSpecialTab = specialTabNames[i]; break; }\n    }\n    if (!detectedSpecialTab) {\n      const allSheets = ss.getSheets();\n      for (let i = 0; i < allSheets.length; i++) {\n        const sName = allSheets[i].getName();\n        if (coreTabs.indexOf(sName) === -1) { detectedSpecialTab = sName; break; }\n      }\n    }\n    const katakana = readRows(detectedSpecialTab ? [detectedSpecialTab] : specialTabNames, 2)\n      .filter(r => r[3] || r[2])\n      .map((r, i) => ({\n        id: 'k' + (i + 1),\n        date: formatDateCell(r[0]),\n        row: String(r[1] || '').trim(),\n        hira: String(r[2] || '').trim(),\n        kata: String(r[3] || r[2] || '').trim(),\n        romaji: String(r[4] || '').trim(),\n        mnemonic: String(r[5] || '').trim(),\n        loanword: String(r[6] || '').trim(),\n        theme: String(r[7] || '').trim(),\n        note: String(r[8] || '').trim()\n      }));\n\n    const weakPoints = readRows(['弱項與錯題追蹤'], 2)\n      .filter(r => r[3])\n      .map((r, i) => ({\n        id: 'w' + (i + 1),\n        date: formatDateCell(r[0]),\n        source: String(r[1] || '').trim(),\n        category: String(r[2] || '').trim(),\n        content: String(r[3] || '').trim(),\n        score: Number(r[4]) || 0,\n        tier: String(r[5] || '').trim(),\n        status: String(r[6] || '複習中').trim(),\n        theme: String(r[7] || '').trim(),\n        note: String(r[8] || '').trim()\n      }));\n\n    const quizHistoryRaw = (() => {\n      const sh = ss.getSheetByName('每日測驗紀錄');\n      if (!sh || sh.getLastRow() < 2) return [];\n      const scanRows = Math.min(15, sh.getLastRow());\n      const preview = sh.getRange(1, 1, scanRows, Math.min(8, sh.getLastColumn())).getValues();\n      let startRow = 7;\n      for (let i = 0; i < preview.length; i++) {\n        if (String(preview[i][0] || '').trim() === '日期') { startRow = i + 2; break; }\n      }\n      if (sh.getLastRow() < startRow) return [];\n      return sh.getRange(startRow, 1, sh.getLastRow() - startRow + 1, sh.getLastColumn()).getValues();\n    })();\n    const quizHistory = quizHistoryRaw\n      .filter(r => {\n        const dStr = formatDateCell(r[0]);\n        const tStr = String(r[1] || '').trim();\n        if (!tStr || tStr === '當日主題' || dStr === '日期') return false;\n        if (/^\\d+(\\.\\d+)?$/.test(dStr) && /^\\d+(\\.\\d+)?$/.test(tStr)) return false;\n        return true;\n      })\n      .map(r => ({\n        date: formatDateCell(r[0]),\n        topic: String(r[1] || '').trim(),\n        katakanaUnit: String(r[2] || '').trim(),\n        total: Number(r[3]) || 0,\n        correct: Number(r[4]) || 0,\n        notes: String(r[5] || '').trim(),\n        theme: String(r[6] || '').trim(),\n        cycleStep: String(r[7] || '').trim()\n      }));\n\n    const themes = [];\n    const shThemes = ss.getSheetByName('主題課綱總覽');\n    if (shThemes && shThemes.getLastRow() >= 5) {\n      const tRows = shThemes.getRange(5, 1, shThemes.getLastRow() - 4, Math.min(12, shThemes.getLastColumn())).getValues();\n      for (let i = 0; i < tRows.length; i++) {\n        const code = String(tRows[i][0] || '').trim();\n        if (!code || code === '合計' || code.indexOf('未來多元主題') !== -1) break;\n        if (/^T\\d+/i.test(code)) {\n          themes.push({\n            id: code,\n            name: String(tRows[i][1] || '').trim(),\n            fullLabel: code + '｜' + String(tRows[i][1] || '').trim(),\n            category: String(tRows[i][2] || '').trim(),\n            cycleRule: String(tRows[i][3] || '').trim(),\n            dateRange: String(tRows[i][4] || '').trim(),\n            status: String(tRows[i][5] || '').trim(),\n            focus: String(tRows[i][11] || '').trim()\n          });\n        }\n      }\n    }\n\n    const news = readRows(['新聞資源庫', '時事新聞庫', '新聞資源'], 2)\n      .filter(r => (r[1] || r[3]) && String(r[0] || '').trim() !== '日期' && String(r[1] || '').trim() !== '新聞標題')\n      .map((r, i) => ({\n        id: 'n' + (i + 1),\n        date: formatDateCell(r[0]),\n        title: String(r[1] || '').trim(),\n        source: String(r[2] || '').trim(),\n        summaryTarget: String(r[3] || '').trim(),\n        summaryZh: String(r[4] || '').trim(),\n        keywords: String(r[5] || '').trim(),\n        theme: String(r[6] || '').trim()\n      }));\n\n    return jsonOut({\n      ok: true,\n      syncedAt: new Date().toISOString(),\n      data: { vocab, grammar, katakana, weakPoints, quizHistory, themes, news, specialTabName: detectedSpecialTab }\n    });\n  } catch (err) {\n    return jsonOut({ ok: false, error: String(err) });\n  }\n}\n\n// 2. 寫回測驗成績與 SRS 弱項分數 (POST, Content-Type: text/plain)\nfunction doPost(e) {\n  try {\n    const body = JSON.parse(e.postData.contents || '{}');\n    if (SYNC_TOKEN && body.token !== SYNC_TOKEN) {\n      return jsonOut({ ok: false, error: 'Invalid sync token' });\n    }\n    const ss = SpreadsheetApp.getActiveSpreadsheet();\n    const todayStr = Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy-MM-dd HH:mm');\n    // 0. 連動更改或建立「專項強化」分頁名稱\n    if (body.action === 'renameSpecialTab' && body.newTabName) {\n      const cleanName = String(body.newTabName).replace(/[*?:\\/\\\\\\[\\]]/g, '').trim().slice(0, 30);\n      if (!cleanName) return jsonOut({ ok: false, error: '無效的分頁名稱' });\n      const coreTabs = ['主題課綱總覽', '單字庫', '語法筆記', '弱項與錯題追蹤', '每日測驗紀錄', '教學規範與計分'];\n      if (coreTabs.indexOf(cleanName) !== -1) return jsonOut({ ok: false, error: '不可與系統核心分頁同名' });\n      const specialTabNames = ['片假名與五十音', '專項強化', '片語與發音', '韓文四十音與發音規則', '動詞變位與發音', '動詞變位與連誦', '格位詞性與變位'];\n      let targetSh = ss.getSheetByName(cleanName);\n      if (!targetSh) {\n        for (let i = 0; i < specialTabNames.length; i++) {\n          const cand = ss.getSheetByName(specialTabNames[i]);\n          if (cand) { targetSh = cand; break; }\n        }\n      }\n      if (!targetSh) {\n        const allSheets = ss.getSheets();\n        for (let i = 0; i < allSheets.length; i++) {\n          if (coreTabs.indexOf(allSheets[i].getName()) === -1) { targetSh = allSheets[i]; break; }\n        }\n      }\n      if (targetSh) {\n        if (targetSh.getName() !== cleanName) targetSh.setName(cleanName);\n      } else {\n        targetSh = ss.insertSheet(cleanName);\n        targetSh.appendRow(['學習日期', '分類／行別', '對應項／原型', '強化重點', '讀音／拼音', '記憶小訣竅', '高頻範例', '所屬主題']);\n      }\n      return jsonOut({ ok: true, specialTabName: cleanName, renamed: true });\n    }\n\n    let updatedQuizRow = false;\n    let updatedWeakCount = 0;\n\n    // A. 更新「每日測驗紀錄」\n    if (body.session) {\n      const s = body.session;\n      const shQuiz = ss.getSheetByName('每日測驗紀錄');\n      if (shQuiz) {\n        const lastRow = shQuiz.getLastRow();\n        if (lastRow >= 7 && s.sheetTopic) {\n          const vals = shQuiz.getRange(7, 1, lastRow - 6, 6).getValues();\n          for (let i = vals.length - 1; i >= 0; i--) {\n            const rowTopic = String(vals[i][1] || '').trim();\n            if (rowTopic === s.sheetTopic) {\n              const rowNum = 7 + i;\n              const noteText = 'App 完課同步（' + todayStr + '）：得分 ' + s.correct + '/' + s.total + '（' + s.acc + '%，+' + s.xp + ' XP）';\n              shQuiz.getRange(rowNum, 4, 1, 3).setValues([[s.total, s.correct, noteText]]);\n              updatedQuizRow = true;\n              break;\n            }\n          }\n        }\n        if (!updatedQuizRow) {\n          const dateOnly = Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy-MM-dd');\n          shQuiz.appendRow([\n            dateOnly,\n            '[App] ' + (s.title || '自主特訓'),\n            s.katakanaUnit || '多題型混合',\n            s.total,\n            s.correct,\n            'App 完課同步（' + todayStr + '）：得分 ' + s.correct + '/' + s.total + '（' + s.acc + '%，+' + s.xp + ' XP）'\n          ]);\n          updatedQuizRow = true;\n        }\n      }\n    }\n\n    // B. 更新或新增「弱項與錯題追蹤」SRS 分數\n    if (Array.isArray(body.srsUpdates) && body.srsUpdates.length > 0) {\n      const shWeak = ss.getSheetByName('弱項與錯題追蹤');\n      if (shWeak) {\n        const dateOnly = Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy-MM-dd');\n        const vals = shWeak.getLastRow() >= 2 ? shWeak.getRange(2, 1, shWeak.getLastRow() - 1, 7).getValues() : [];\n        const appendedSet = {};\n        body.srsUpdates.forEach(u => {\n          const uSrc = String(u.source || '').trim();\n          const uContent = String(u.content || '').trim();\n          let matched = false;\n          for (let i = 0; i < vals.length; i++) {\n            const srcMatch = uSrc && String(vals[i][1] || '').trim() === uSrc;\n            const contentMatch = uContent && String(vals[i][3] || '').trim() === uContent;\n            if (srcMatch || contentMatch) {\n              const rowNum = 2 + i;\n              const newScore = Math.max(0, Math.min(10, Number(u.newScore)));\n              const tier = getSrsTierLabel(newScore);\n              const status = newScore >= 10 ? '已畢業（App 同步）' : '複習中（App 同步 ' + todayStr + '）';\n              shWeak.getRange(rowNum, 5, 1, 3).setValues([[newScore, tier, status]]);\n              updatedWeakCount++;\n              matched = true;\n              break;\n            }\n          }\n          if (!matched && u.isNew && uContent && !appendedSet[uContent]) {\n            appendedSet[uContent] = true;\n            const initScore = Math.max(0, Math.min(10, isNaN(Number(u.newScore)) ? 2 : Number(u.newScore)));\n            const tier = getSrsTierLabel(initScore);\n            shWeak.appendRow([\n              u.date || dateOnly,\n              uSrc || ('App錯題・' + dateOnly),\n              String(u.category || '錯題複習').trim(),\n              uContent,\n              initScore,\n              tier,\n              '新增紅燈（App 錯題同步 ' + todayStr + '）',\n              String(u.note || '').trim()\n            ]);\n            updatedWeakCount++;\n          }\n        });\n      }\n    }\n\n    return jsonOut({\n      ok: true,\n      updatedQuizRow: updatedQuizRow,\n      updatedWeakCount: updatedWeakCount,\n      syncedAt: new Date().toISOString()\n    });\n  } catch (err) {\n    return jsonOut({ ok: false, error: String(err) });\n  }\n}\n";
     const MASCOT_IMG = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCAEAAQADASIAAhEBAxEB/8QAHAABAAEFAQEAAAAAAAAAAAAAAAEEBQYHCAID/8QASBAAAQMDAQYDBAcFBQQLAAAAAQACAwQFEQYHEiExQVETYXEUIoGhFSMyQpGxwQhSYnLRF0OCkqJTsuHwFjNEVGNzg4STwtL/xAAcAQACAgMBAQAAAAAAAAAAAAAAAQMEAgUGBwj/xAA4EQACAQMCBAIHBwMFAQAAAAAAAQIDBBEFIQYSMUFRYSIycYGRobEHExRCwdHwI3LhFSVDUvGS/9oADAMBAAIRAxEAPwD7KVCLXnzoERSgAoClQgCU6IiACIEQGQiIkARERkQREQARETGFCIgCVCKeiBEIhCIGFKhSgBzROSIAhSiJAERQgApUBSmARESEEREAMIiIAIiJAOaIiYBERAwgRECCc0T5oERgKeqIEwATkiJDCJyRABERABERABERMAVClEDIRQpQACnyCZRIQCIiAAREQARMJxQATCKUAZHoywwXWSSaqmjMMYI8Jr/fJIwCR0A+as13oTbq6SkdPFOWH7cbsj49j5LxQVdTRVAnpZTHJulu8OxGCvgeaCxOpSdGMFH0l1ZClRxUhBXBChTkqECCKQgQhgDimF96Kkqq2qZS0VNLUzyHDY4mFznfALYdh2PX2tibLc6yntod/d48WQeuCAPxKyjFy6F+y0u7vni3puX0+L2NaYTksu2g6GuGkHwySzNq6KY7rKhjN3Due64ccHHLjxWInmk01syC6tK1pVdGtHlkuwU4ChEiuEREACo6KUQARM9EQBCBQgTA9YRESAKop6OaeCpnibllMwPkPYE4/wCfRU6zDTeoqOks1bFJb6WN0cYc1rBgT5O7g5zx4/hlBZtaVOrPFSWFv9DEMYKFfWtmbUVDpW08NOHf3cQIaPTK+O8BxPRBXeM7Gzdi2iaK/CovF5g8ajif4UMJJDZHgZcTjmBkDHfPZbHuezXRtdEWfRDKV3R9M8xkfp+IXw0zG6wbKre2L6ueSma/I578h3ifXj8lYKW73S0y+00tVJJHnMkMri5p8+PL4KxzRgkmj3nhzhC3q6bHmhFya3ys5bWXv5dEWPVOx65UbXz2GrbXxjj4EuGS/A/Zd8lrSspqmjqZKWrp5aeeM4fHIwtc31BXU+mr7SXyk8WA7krOEsTj7zD+o818dWaVs2pqTwblSgyNGI52cJI/Q/oeCcqUZLMTmtZ4Fp5l+G9Ca/K+n7r5o5ZUcysq15oi66Uqd6Ye00D3YiqmNwPIOH3XfI9Fi2MDKrtNPDPMrq1rWlV0q0eWS7BXzTGkr7qRk8lpoxLHB9t73hjd790E83eSvez3Z3ctSyMq6xslDa85Mzhh8w7MB/3jw9Vv+z2yis9tit9up2QU8IwxjfzJ6k91LTpc27Op0DhSpf8A9a5zGn28X7PLz79jkl7HxvdHI0tc1xa5p5gjgQowt60OyWgqq2puN+rJpJqiZ8pgpnbjGbzicb2Mnn5LWO0yz2uyaqmoLP7R7NExof4pLgJOoDjzHL45WMqbiss1eocPXdhQ+/rYUW8JZ3+H+TGAsv0DoO6arlE7SaS2tdh9S5ud7uGD7x8+Q+SueyvZ8/Ub2XW6tfFaWO91vJ1SR0B6M7nryHdb9pYIaWnjp6aJkMMbQ1jGDDWgcgAs6dLO7N1w5wq7xK4u9odl3l+y+bLVpbTNn03RezWulbGSPrJXcZJP5ndfTkrXftYMp6t1Faoo6mVh+slefq2eXDmVT7RtROpIjaaKQtnkbmZ7TxY09B5n8vVYjbovBpm5HvO4n9E6lXlfLE9x0fRKUKKnKOI/litl7TNrxBHrPQtdSSRNFQ5h3QOO7K33mkfHH4lc0kccEYPUdl0hs/nLaypps8Hxh4HmDj9VojXNA226wu1G0YZHVvLB/CTvD5FYVHzRUjyn7S9NjQr060F5fqv1LKQgU9UUR5aQmFWz2yshtVNdJYS2kqZHxxSZHvOZjeGPj+ao0zKcJQ2ksf56EIhRIxBHdRlSoQCIRFITGFKckSAJhFCAJQjeBHcYQKc4whAup0rq5vs+mrfSt4BpY3H8rFiOARgjIKzLXI37NRSjlvj5tWJU0E1TM2CCN0kjuAa3qpK3r4PrbRuWNnHw3LdR1NZZLk2rpA8bh6tO69p6HyW27Jcqe7W2Kupz7rxxaTxa7qD6LzZmVraBkVfFE17Gho3HZBHmFUwU1PTukdBDHEZDl+43G8e581PSg4dzValfQunvHEl3TzlCtpaatpJaSrhZPBK0tkjeMtcOxCxyzbPtJWqQSwWeGWQHIfUEykem9kBZPJIyNhfI9rGjmXHACs1fq7TFBkVV+t0ZHNvjtcfwGSs5OK3kaZ6bC7qKX3XPJdNstfIvYAAwBgBFhVXtT0VT5xdHzn/wqd7v0Vvftj0k3O4y5SY7U4H5uCjdzRX5kbiGh6jNZVCXwZsKVjnsLWvLM9QOK+UdFTMhMRibI132t8b2fXK12dtGms8LfdiP/LZ/+16Ztm0wT71FdW/+kw//AGS/GUf+yJHw5qfegzZEUbIo2xxMaxjRhrWjAA7ALzVOlZTyOgj8SUNO4wnGT0GVgcG13R8hG/LXQ/z0p/TKutHtG0XVEBl+p2E9JWuj/wB4BZK4pS6SXxIJ6Nf0vWoSx/aygi0I6eaStvF0c+aRxkkETQAD14np8FZa6OCKrljppTLC12GPPULY1HdLTcmbtJcKKra4co5mvz8AVi2tYIopY9y2NpxnhUMIAfw5YHX1UdSEeXMTY2N9XnX+7rZ8lsse7YptEuxqCMfvRvHyWsNtcQi2j3AgYEjIn/iwD9Fs/RI3tQRkcmxvPyx+q1tt0I/tDqQOYp4c/wCUrH/j95wP2pJO2i/OP0kYKsp0Toe66pxLSVFHBTh5a98koLxjnhg4n44CxZfSnmmpp2T08skMrDlskbi1wPkQsFhPc8XtZ0IVU68XKPgnj54f87nRt90Db67QtNpqCUwmjAdTTubkiTjkuHUOyc+vktEau0xctM1bae4upXF5O4YJg/OO45t59Qs+1HtCrZ9l9tFPWbl1q3ugqpI3APa1n2nDHEF3u8fM4WqHEucXE5cTkk8SVJVlF9Dp+KLzTq7greHpcsd84SWNk1vlpezHmeUQpwUJx4REQBCBETGSoUokAVFWVLoqtjWn3WjLh3yqitkkigL4mbxHPyHdWV73PeXPO848yqtzW5fRXU9n+ynginq9SeoXqjKglKHLnLcmsZa7YTeG8POGvEvsb2yMDmOBaV6dndOOxVjp55IH7zDw6g8irhTXFkjg2RhYTwBHEJ07mLXpbFLib7ItX06tKenx++pdsY50vBx2y/7c58F0OpK9wuGz6hrGHOaeCb8WjP5rEIblb7fVtkr7tHbmt4mQv9/HZrRxJPosAk2g6gh01S2CmnjpKSnh8F0jB9ZIOPNx5cOHD8Vifiidxl8TxHOPFxdkk+qK9/HmTgsnvHDnDF0rGMb18jaTwt2spZT7Z+Ju29bZLdSM9nsluqa0tGBNUv3GnzxxcfksIvO1LV9wLhFXR0EZ+7SxgEf4jkrCl5VOpe1p9ZY9h1Fpw1ptruqSk/GW/wBdvkVdfcrjcHl9fX1VW49ZpnP/ADKpMAcgB6ITgceHqvm+ohZ9qVg+KrNtvLN3GMKa5YrCPoeROeQXUmi9M2W0acpaalo6d/iQtdLK6MOdMSASSTz9Fyma2l6TAnsAs30xtZ1FaLYy200bKyGNu7CZqdz3RjoAQRkDplXrGtClJuaOX4p0651CjCNvNLD3WcZ8PgVe2qy26y6xEVtjZDFUU7Z3QsGGxuJcDgdAcZx6rBlWXu53e+XOa5V1JcampmPvP9mcBgcgABwA7KhLa0c7VcR/7Z39FXrJzm5RWEbfTmre1p0q1RSkkk3k9Jkr5PlfGPrKSrj/AJoXBfL2+m+88t9W4UTi0bCNSEujKlvuvDm+64dRwKvNLqjUVNTmnivNZ4BGDFJJ4jPwdlWBtVTO5TM/FfZr2u+y5rvQojKUejwY1aNKttUipe1ZNg6P2l1NlqjNX26OtDmbhdG7w3gZ59QeXkrDtAvcGo9V1d4pWSsgmbGGNlADhusAIOPPKxeSGcuzFUFvk5oIUwzVAl8GaNoGOD28irtvdVG1CT2PJvtU4UtbrQ613STjUp4nt0aWzyvJNvbHQqFHVMqVsT5GIHNel6jY+R27Gxz3YJwBngBk/JeTySF5nlERABERAEBSFClAwSmUQIAkFUVRbmyEvhcGE/dPL/gqw56IHOHZVq9SkvRmeqfZ7w9xTW/3DQ6sYxzyyzJY27Sjh+OVtnuizPoqppwY8juCF4kgmgnjZwMhwQAeSu9QXY3o4y9/QcgFQNFSK8NLRLMW8ABny4LXNpv0T6n0+N5b2alqdSDmvWcU4xX/ANN/Hb2IqY6QPHiVTzK8dz7oUyVlPGRG1287kGsGc+i2hpjYvWVTmT6gr3vB4+BTe60eRef0HxW1NO6D0/ZWt9jt9PC8ffYzLz6vdkq/S0ypLebwaa+41srduNunN/BfF/omc62vS2rbsxslBYpo4ncpak+E3/VhZZZ9j9+rADcbvFADzZSxF5/zHAW7NTXawaRsVTfLzPFSUdO3L5X+84no0DmXE8ABxK0Fddtm0bVk73aB0/SWu0hxDK24gPfJjrgndHoA7Hdba10WNT1Vk4zUuPr2K9ZU15LL+e3yM5tmxCyxuDqyWuqz18WoDB+DR+qyah2W6SpQMWWgJHV7DIf9RWlotrW13TtUw3Z+mL83+8pGSNhnx/Dgg5+B9FvLZZtDse0C0Pq7b4lNWU5DK2gn4TU7+xHUHjhw5+RyFbq6a7ZZcFg0EeI7i/8A+eT8stfJbFzo9J2WlAEFDSxAf7OnY39FXstFI0YAf8Dj8lXook8dCOUnLeTyUYt1MOkn+cqfo6l7P/8AkKq0KfMzHlXgUTrZSu5iT/OVjd3r9A01QaS53+xQT5wYqmqg3s9iHcVz7ty2v12pb3XWKx3GuoNL0DjHVVFvYXT1zgcO94cGRZyASQDz48Atc6dfsurJxS11prqR7zgVFVUFwJ7uLCA38MLaUNNlUjmcsGruNUVCX9OLfmjsJ+gtG3inFTFbrTVxScWyxQtw70cwqw3TYrpmoyaannpXHrT1JGPg/IWi47VqXZzU/wDSDZ3dqnwIvfqbbK7xI5mDifd5OGPRw5grp3ZRre3a/wBG01/oG+E9xMdVTl2TBMPtMJ6jiCD1BBVO901UH6UU17DaaZxHcVVmjWkmu2X9DVd32L3KmaXWq9yYHJlVDw/zNz+Swq+6a1Np1rZbtQxvpnSCNs8Mgc3ePLOOI5HmAutVZNbWGHUGm622uYzxZYz4TyOLZBxac+oC1NSwoveKwzfV+K9TdnVoyxU5oyWGuuU1jbByvhML6TxSQzSQysdHLG4texw4tcDgg/FeFGfKzTWzMq0JNZ455BURSCq8F5Mj3AsLAMuAHTh6rHbm+hfVOdboZ4oDybK4OP8AwHlxVOCRyJHooQWZ3LnRjSwtu+CBxUnknJOiCsQiIgRGVKD0RAwiJhAEhecgnGRleuRUY45UFej96ksnoX2fccR4SuK1WdJ1FUilhSwsp5y9n59iOIdgNWU7MbKL1re3xCPeiieJ5zj7jDnHxOB8VZLRbLheKxtHbaOaqnd92NuceZPIDzK6F2W6LZpO1PfUOZLcqrBqHt4hgHJjT2HfqfgpLWzjCWTp73jLWeNriNOcfurWLTcVnEsbpSl+bfthJdcZwZkiIRkELaHRnL+3+um13tkpdECV/wBDWGJtRWRsPCWZwBwcdcOa0dsuV5orN7dqOzaPFU62ivilkeafDZIaaFo3gzo1xLmtB6DePMBfOm07UWf9oDWtTXNJ9vihrqKQjg+Jx3XY82uG6fh3Cwn9oV13t+q9M3m1V1RQStilhiqYXljo3h28cEd2nl14rp7dYtlGl1a6nGXc1PUP63qx7GPftNaC07oPV1vpbDLO5lbSGeaGom8V8bg/dDt48cO48+oKxrZFrC46R2gW+/RTyOijPh1se9nxaY432nvge8OxaF8bnFNdq6W4XmurbjWTcZaipmLnux5/orppHR839oVgoKiFwpq0Pke1xBPgiN28TjyI591L+FlGko1Hknd9Tc3KmsY3O94nsljbJG4OY4AtcDwIPIr0rNoaKaHRdkhqMmaO3wMeTzLhGAT8leVyklh4Ori+ZJhYbtsulXaNl19qqBxbWyU4pqcjmJJnNiaR5gvz8FmSxzaNbhctMmJzd5sNVT1Lm9xHK15/JSUUnUin4oiuJOFGUl2TNFbCdomzbRuxqahuNZAy6MkqPbKN0ZdNWuLnBgAx7wLN1vHgOOVzFM1++5xiMbSSQ3BwB2Wa3ywP05qq5Wqpj3ZWTOkgeR/1kLjljm+WOB8wV6oHWsVB+mJnw024cloySegwupoWUY8089Tlq2ouXLBR2RtjYPUtv2z1sVUSam3zupWy/eLAA5me+AcegV2/Z0ZVab24at0oxpbQVdG2vZG37LHBzcEdgRI4fAJsG0zXWfQjZZqOojluNQ+r8MxnLIyAIwR0O6Acea2xs+0h9Gagu2qa1oFdcY4aeJvWKnjHAHzc4knyDVTv6sVQcWw0qnN3snFbGcIiLnTrzWG1PZu+8VEl7sTY21zuM9O47omP7wPIO9eB9Vpe62y42ufwbjQ1NJJn7M0Zbn0PI/BdayyMiYXyODWjmStLbfL7DWew2iEtcY3md/dowQ3Prk8OwUFWmsOR5/xXoFnClO+i+WXh2bf0f/uDU6lMcEVU8zCgomUhEIpUFMYREQA5IiIA9DkmVGU45QCN3bB77RN0/Jantjjmglc9xA4va45Dj37eWAtqMc17Q5jg4HkQVzbs30tqK9Vv0lZKmCjFLJumeR+OOMkboB3hgjI5cV0JZ6B9JTsNTK2ap3QJHsaWsJ64bk4/FXaTzHc9j4Tu69exjCpTaUVhPs1/P/SvREUh1JbL5ZqC6COWpjDZ4Q4RTjg5gdjeGexwMjyHZYlrDZdYdV2KS13CsqcbwkimiLd+GQcnt4c+fqCVfbk+Z1XIJieBw1vQBUzHPa8GMlrs8C3msoXtWmuWL2JJ6LQrtVZpORqG7fs21IgJtOrmPkA91tZRYB9Sx36LIdk+xmr0zUS1l+uMVfXysETp4yd2OLOfCiB4gE8yefZbmpy8wMMgw/dG96r2VcepXDjhyNVLSbXO0cfqeY2NjjbGwYa0ANHYBa713qbUtqvUlLCGUtKQDBIIg7xBjicnhnPRVll17FDqm66b1W+ltNZTzl1E95LIqmnP2HBzjgu78vkVa9r20HS9LpeutdLcKa4XKphdHDHTvEnhOIx4hcODccx1ytRWmpQbUsHVadbTo3MYzpc6ePZh912KnZ9ftUXa8COokFRQsB8aR0TW7vDgAQBxz0WxHta9ha8BzSMEHkVpzZJtS0xTaXorNfK36PraVnhullaSyf8Aj3gOBPXPzV4veuX6mvVv07oKqlnldUMlr7hFFmGngacuGXDBLuXy6pUasYwXpZfzJNRsqtW6klS5IrvjCwu+em/+OpctYbK9I6rdELxSSSshdvRBkhY+MnmGvHvAHtlXbTmhtH6bjH0Pp630rmcfF8IPk+L3Zd81kih7Q9jmO5OGCr869Waw5M5ula0aT9CKRaprw3eIhi3gOrjjK9Ut2D5AyaMN3jgOaeCp5rPOHnwnsc3z4FfejtJZI1872nByGtVVc+TbSVsobF1RF5e9jG7z3NaO5OFKUChu9udWQvNPUeBUFpDHubvtae5bkZ+S0HtH0Vd9Pg3a4XKnrxUTYe9uRJvHOCQenDoVvysusETSISJHAc+TR6ladv1XVbRNZU9gt0pNFA4yTVAGRw4Of6D7Le5KjrRTjv7jkeLLa3r28Yyy6jeIJPq35dNu7+ZrAe9wHNQfdGTy79F1VYdOWTT9v9nt9DDExrffeWhz5O5c7mSvpbbfTyWn2epo4HRSlzjC+IFuCeRGMKJW+3U0NPgKo4rnrJPwxn55X0OUCVCzTaxpeLT2opHW6BzLbMR4fVsb8ZLM/MeXosLPNQSi4vDOJvbOpZ15UKq3i/4/YwiIkVQEROiAyT0XpjXPdusa5xweDRk8BkrzlZzsiuumrZeJHXuizM6GXwqp8uWMbuHeZucsuGRnPXHVZRWXhluxtoXNeNKc1BN9WYNwTmqu9TW+e5SzWqikoqNx+rhfL4haPXHy6dyqQLErTioyaTzjuu5l+zTVztNXJ0U7nCiqCN9w4mJ3IPx1HQj+i39b73TzwRyPLS17QWyRnea4dwuU/NZxskkulVffo+mvTaGla3xZI5WeI14yMhrTyPn081Zo1Pys7XhbiGrQlGylHmi3t4rPt2x7zoanqIagEwvDwOeF9F8qRkMUDWQYLB1BzlfXPFWD1VHiWGKUYkja/wBQvMVNBEcxwsae4C+qIwPmeMZCIiBGKbVNNxak0ZcaVlJDNXtgc+ke5gL2yDiA08xnGPiuVLdYrjXM8SODw2ZxvSHdHou1lg2rNn8Fyq31tsqGUkshzJG9uWOPUjHIqldW7qYlHqdNoOrwtE6VZ4i90/A5qqtMXSGMvDI5sDJ8J2SPgcLpHYNZprPs4oRVRmOorHOqntIwQHH3c/4Q38V8NPbNm09W2e71cdQxhyIYmkNd/MT08lsQAAAAYA5JWtu4PmkZ6/q9K5gqNF5Wct/oERFeOWCInLiUAF4miZNGY5GhzT0Vnvd6hponFs8cMTOMkz3ANHxPBYxLrBldUigsss15rXcoaU4Y3zfJ9lrfPim1jqVa95QobVJJN9F3fsXV+4x/bDRX+GSCmoLhHPSVcwgZRwMLZnuIyA4/eHDpjzCzXZlpGPS1mxMGPuNTh1TIOIHZgPYfM5KrdOWB9NOLpdpI6m5lpa0sB8OnaebIwePHq48T5DgsgWHLmXMa200mH4yV9UzzPaKbzyr9M+HZe1hDnBxjKIsjeGA7YqKGPZvcXykPn8aKXfxzfvgcPgSFz1hbu/aHvDYbVRWSN31lRJ48g7MZwH4uP+laRKqV3mR5BxpWhU1Llj+WKT9u7/UhEHNFCckEREAAhRAgAvQadze3TgcCccF9aOlqauTw6anlmd2Y0lZzQ6ZlbpOeglLG1c7xNz4NcPsgn0z+KC3a2VS5zyrZL+IwFfSlnmpahlRTyvimjO8x7DgtPkV9K6graF5ZV00sJzj3m8D6HkVToKzUqcvBo2Jp/adUwMEd4pDUEcPGgIY4+reR+GFl2ntoFlrrgyCmqJqad/BoqGbrXn93OSMrRi9N4DKnjcTXXc6az4u1G3wpSU0vHr8f3ydZUlzhkwyb6p/nyVeCCMg5C1JskoNYVdI2S5ENtJb9SaoHxj23eu7/ADfBZw91Zb5dzfc3t1aVbjiayj1TT753lvGs4OOez/nTwZkaKyw3mQcJYmu82nCqo7vSu+0Hs9RlPlZe5kXBFStuNEf79o9QQvXt1J/3iP8AFLDHlFQipTcKMf8AaGfDivk+7UjeRe/0b/VGGGUV6Kzy3o8ooMebj/RUU9fVTcHSkNPRvAJqDE5ovlVXU9PkPfvO/dbxKsd0udRLE4tilcwcooWF73eWBz/JTb6KSqfni2MHi7+iyCCGOGMMjYGjy6pvETFqUls8Gt6nRd71bMx+oZ/oq1sdvR0MDw+V/m932QfTOPms609YrVYKEUVqo46aLm7HFzz3cTxJ9VckUeN8lS202hQqOslmb6ye7/wvJYQRETL4XwuFXDQ0klVUPDI42lziTyAGV9ZZGRRmSRwa1oySVpjbXq8y5sFI/BcAajB+y3mGep5nywOqUpcqyzW6rqVPTraVefbovF9ka/1rfZdR6jqrpISGPduwtP3YxwaP1+KsuUKha9vLyeFV6069SVWo8uTy/eSoJREEQREQMIERAist1xrre5zqKqkh3sbwaeDvUcis7odS7+lprnNG0zwHwnMHAOefsnyB5/ArXK9iWUQuhEjhG4hzmZ4EjkcIL1pf1bfKT2w/j4lbdLxcbl7tXVPkjzvCMcGA+QVvwnxVRbqOquNdDQ0UD56iZ27HG0cXH/nqjBVbqVp75bfvZ4pKeerqo6WlhfNPK4NjjY3LnE9AFvDZvsvprWI7nqBkdVX8HR0/2o4D5/vO+Q6d1etmmhKPS1KKqoDKi7St+smxkRg/cZ5dzzPyWaK1TpY3Z6fw7wpC2SuLxZn2XZe3xfyQXieGOaMslYHNPde0U53JZKu0SNJdTu32/unn/wAVbpGPjduyMcw9iMLLFD2MeMPa1w7EZWamzBw8DEsIsjkt1G/+5DT/AAkhfI2ik6GQf4k+dC5GWBFkAtFIOfiH1cvtHQUkZy2BpPc8fzRzoXIzHoKeac4ijc7zxw/FXSjtAGHVLg7+BvL4lXYAAYAwEWLmzNRRDWta0NaAAOQClEWJkEREAF4nmjgjMkjg1o+apa24w0+WtPiSdgeA9SsG1zq+ns1N4tU4TVcgPs9ODjPmezfPqnjCy+hWurula0nVqvEUNpWs2WihwzdNXKCKaA8cfxu8h8zw7rQtTNLUTyTzSOklkcXPe45LieZKqLvX1d0r5a6tlMs8pyT0A6ADoB2VGqVSpzvyPGde1upqtfm6QXRfq/NhEKKI0QREQAREQMhT0RCgQUgIEzxQB6iY+WVkUbHPke4NY1oyXEnAAHddEbKdDw6Zt4ra1jX3aoZ9Y7mIWn+7b+p6nyCxbYVo5rt3VVwizzFCxw+Bk/MD4nstxK1Rp4XMz07hDQFSgr2uvSfqrwXj7X28vaFBIAyeAUqjdL49xEDfsQjef5u6BTnetlYiIgYREQAREQAREQAREQAREQBQ19xbSyeGInOdjOc4CtVTcKmfLS7cafus4L1riuobTb2XKvmEMLXbhOCSSeIAA5ngVpXVm0KuuG/S2pr6GlPAyZ+tePUfZHpx80SqQgt+po9X1210xYqyzLtFdf8AC9pl2tdb0dkD6Oi3Kq4ci3OWRfzHqf4R8cLUNxq6m4VklZWTvmnkOXPceJ/oPJU5OTlAVSqVZVHueT6vrdxqk81HiK6RXRfu/MdFWG11n0J9NCE+w+0ez+J0393ex6efdUizk7R7mdEfQfhU3tPi7hl9mZueBu8t3G7vZ645eaxjjuVLKnaz5/xE3HCeMLOX4dV/O6MFKhOqJFMIiJAEU4UJgECIkIlXzQ2n5NTalpbWzebE479Q8fciH2j6nkPMhWIcVvb9n6xik09Pe5WfXVz92MkcomHHzdk/AKSnHmlg3fD+m/6jfQpS9Vbv2L9+nvNlUsENLTRU1PG2OGJgYxjRwa0DAAX0RFdPcEklhHyrJhT0z5T90cPM9FRWFh8GSdxy6R/PvhfPUMvCOEHn7x/RV9uj8KhhZ/CCfjxWXSIusj7oiLEyCIiACIiACIiACIiACIiAMY2p276T0HdYGt3pI4fHj/mZ736EfFcxkgjguwJ42TQvhkGWPaWuHcEYK5HuVK6huNTRPGHU8z4j/hcR+irXC3TPM+PbbFWlXXdNfDdfVlOFcbPaKu6CoNK0YgjLzn7x6NHmVQxGMSsMrXOjDhvBpwSOuCtpaUmtMtsAtLPDjaffYfth38Xf1Vc5DTrSFzUxN4Xh3ZqvlzUFZDrSeyz1pNtid4++fGlZwjd6Dqc9VjyCnXpKlUcE847ohEKIIgiIgBlFKhAwpChSgCHHdaSOgyur9I0sdBpi1UTMAR0kbQO53QSfxXKOMgg9l0dsw1DT6jt0EjXfX0dKyCaM82P5E+hABBVi3xlndcCVaULmpCT9JpY93X9DNUVPPM5lXTwNx9YXF2ewCi611LbLdPX1srYqeBhfI89AP1Vk9PlJRTk3hIw/XOoae13Snpd3xqyrlZBTwg88kAuPYDPxWcNGAAOi5201cp9VbW6C41IOZa3xGsP3GMBc1vwAHxyuigsYz5zRaFqctSdasvUUsR9y6+/PuCIiyN+EREAEREAEREAEREAEREAFzJtWpPY9oN4jxgPnEo/xtDvzJXTa5829QeFr10n+2pIn/hvN/RQ116JxnHFLm0+M/CS+aZr9VVvuFXQeN7LLueNGY38OYP6+apUKqHlEZODzF4YUFEQYhERAwiKEATlERABSFCIA9K66X1DdNN3H261Thkhbuva5u8yRvZw/5KtGUyU08ElKrOjNVKbw10aNh3Ha5qOpdBJDR26mliJO+1jn5zzGCeSx7VOs9QaljbDdKwGBp3hBEwMjz3I6n1WPIsnOT6sv3Os39zFwq1W0+qzt8EZrsRjD9o9ASPsRzO/0EfqujlzrsMI/tEpR3p5gP8q6KVih6p6PwOv9ul/c/ogiIpjsQiIgAiIgAiIgAiIgAiIgAtE/tFMxq2gePvUPH4Pd/Vb2Wi/2iXA6qt7eoofzkd/RRVvVOV4yx/pUvavqawUFSVCpnjwTKKEASiKECJRQgTGf/9k=";
     document.querySelectorAll("img[data-mascot]").forEach(el => { el.src = MASCOT_IMG; });
 
@@ -1200,6 +1200,12 @@
     let radarCat = 'all';
     let librarySubTab = 'vocab';
     let homeNewsExpanded = false;
+    const expandedCompletedUnits = new Set();
+    function toggleCompletedUnit(unitId) {
+      if (expandedCompletedUnits.has(unitId)) expandedCompletedUnits.delete(unitId);
+      else expandedCompletedUnits.add(unitId);
+      renderLearnView();
+    }
     let librarySearch = '';
     let libraryFavOnly = false;
     let flashcardState = null;
@@ -3421,19 +3427,59 @@
           showToast('目前還沒有同步到時事新聞，請先至「同步」分頁更新題庫！', 'info');
           return pool;
         }
-        // Build balanced mix across all 4 news comprehension formats:
-        // 1) 主旨理解, 2) 新聞詞義, 3) 標題配對, 4) 新聞上下文填空
-        const mainQs = shuffle(newsList).map(makeNewsMcq).filter(Boolean);
-        const kwQs = shuffle(newsList).map(makeNewsKeywordMcq).filter(Boolean);
-        const headQs = shuffle(newsList).map(makeNewsHeadlineMcq).filter(Boolean);
-        const clozeQs = shuffle(newsList).map(makeNewsClozeFill).filter(Boolean);
-        const buckets = [mainQs, kwQs, headQs, clozeQs];
-        let idx = 0;
-        while (pool.length < count && buckets.some(b => b.length > 0)) {
-          const b = buckets[idx % buckets.length];
-          if (b.length > 0) pool.push(b.shift());
-          idx++;
+        const orderedNews = getPrioritizedNewsList(newsList);
+        const makers = shuffle([
+          { k: 'main', fn: makeNewsMcq },
+          { k: 'kw', fn: makeNewsKeywordMcq },
+          { k: 'head', fn: makeNewsHeadlineMcq },
+          { k: 'cloze', fn: makeNewsClozeFill },
+          { k: 'listen', fn: makeNewsListeningMcq }
+        ]);
+        const usedArticleType = new Set();
+
+        // Pass 1: 1 question per article, strictly prioritizing unseen & newest articles first
+        for (let i = 0; i < orderedNews.length && pool.length < count; i++) {
+          const n = orderedNews[i];
+          const nKey = getNewsKey(n);
+          for (let offset = 0; offset < makers.length; offset++) {
+            const m = makers[(i + offset) % makers.length];
+            const pairKey = `${nKey}::${m.k}`;
+            if (usedArticleType.has(pairKey)) continue;
+            const q = m.fn(n);
+            if (q) {
+              q._newsKey = nKey;
+              usedArticleType.add(pairKey);
+              pool.push(q);
+              break;
+            }
+          }
         }
+
+        // Pass 2: Only if fewer articles than count, top up with a DIFFERENT question type
+        let round = 1;
+        while (pool.length < count && round < makers.length) {
+          let addedThisRound = false;
+          for (let i = 0; i < orderedNews.length && pool.length < count; i++) {
+            const n = orderedNews[i];
+            const nKey = getNewsKey(n);
+            for (let offset = 0; offset < makers.length; offset++) {
+              const m = makers[(i + round + offset) % makers.length];
+              const pairKey = `${nKey}::${m.k}`;
+              if (usedArticleType.has(pairKey)) continue;
+              const q = m.fn(n);
+              if (q) {
+                q._newsKey = nKey;
+                usedArticleType.add(pairKey);
+                pool.push(q);
+                addedThisRound = true;
+                break;
+              }
+            }
+          }
+          if (!addedThisRound) break;
+          round++;
+        }
+
         return shuffle(pool).slice(0, Math.min(count, pool.length));
       }
       if (mode === 'vocab_blitz') {
@@ -4114,6 +4160,7 @@
         ok = quiz.speakingPassed || (quiz.fillValue.trim() && [q.jp, q.kana, q.romaji, ...(q.accept || [])].some(a => a && normalizeAns(a) === normalizeAns(quiz.fillValue)));
       }
       quiz.checked = true; quiz.isCorrect = ok;
+      if (q && q._newsKey) markNewsSeen(q._newsKey);
       quiz.lastSrsChange = q.weakSource ? updateSrsBySource(q.weakSource, ok) : null;
       if (quiz.lastSrsChange) quiz.srsChanges.push(quiz.lastSrsChange);
       ensureAchState();
@@ -4132,6 +4179,44 @@
         if (!q._isRetry) {
           state.achStats.totalWrong++;
           if (q && q.type === 'listening') state.achStats.listeningWrong = (state.achStats.listeningWrong || 0) + 1;
+          // Auto-track newly missed non-weak-point items into Weak-Point Radar & Google Sheet
+          if (!q.weakSource && q) {
+            const ansText = String(q.displayAnswer || q.answer || (q.tiles ? q.tiles.join(lp.wordJoiner) : '') || q.jp || '').trim();
+            const qPrompt = String(q.prompt || q.sentence || q.zh || '').trim();
+            const cleanContent = ansText
+              ? (qPrompt && qPrompt.length <= 42 && !qPrompt.includes(ansText) ? `${ansText}｜${qPrompt}` : `${ansText}${q.zh && !ansText.includes(q.zh) ? '｜' + String(q.zh).slice(0, 32) : ''}`)
+              : qPrompt.slice(0, 60);
+            if (cleanContent && cleanContent.length >= 2) {
+              const todayStr = new Date().toISOString().slice(0, 10);
+              const existing = (APP_DATA.weakPoints || []).find(w => String(w.content || '').trim() === cleanContent);
+              if (existing) {
+                const ch = updateSrsBySource(existing.source, false);
+                if (ch) { quiz.lastSrsChange = ch; quiz.srsChanges.push(ch); }
+              } else {
+                const catMap = { fill: '填空', arrange: '造句', listening: '聽力', speaking: '口說', match: '配對' };
+                const cat = String(q.badge || '').includes('新聞') ? '新聞閱讀' : (catMap[q.type] || '綜合錯題');
+                const newSource = `App錯題・${todayStr}・${Math.random().toString(36).slice(2, 6)}`;
+                const newWp = {
+                  id: 'w_' + Math.random().toString(36).slice(2, 7),
+                  date: todayStr,
+                  source: newSource,
+                  category: cat,
+                  content: cleanContent,
+                  score: 2,
+                  tier: '紅燈（高頻必考）',
+                  status: '新增紅燈（App 錯題）',
+                  note: ''
+                };
+                if (!Array.isArray(APP_DATA.weakPoints)) APP_DATA.weakPoints = [];
+                APP_DATA.weakPoints.unshift(newWp);
+                if (!state.srs) state.srs = {};
+                state.srs[newSource] = 2;
+                const ch = { isNew: true, date: todayStr, source: newSource, category: cat, content: cleanContent, oldScore: 2, newScore: 2, note: '' };
+                quiz.lastSrsChange = ch;
+                quiz.srsChanges.push(ch);
+              }
+            }
+          }
         }
         state.achStats.currentCombo = 0;
         playSfx('wrong');
@@ -4140,7 +4225,14 @@
       renderQuizQuestion();
     }
 
+    function stopActiveSpeech() {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window && window.speechSynthesis) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
+    }
+
     function skipQuizQuestion() {
+      stopActiveSpeech();
       ensureAchState();
       const q = quiz.questions[quiz.index];
       if (!q._isRetry) {
@@ -4156,6 +4248,7 @@
     }
 
     function nextQuizQuestion() {
+      stopActiveSpeech();
       if (quiz.index + 1 < quiz.questions.length) {
         quiz.index++; prepareCurrentQuestion(); renderQuizQuestion();
       } else if (quiz.retryQueue && quiz.retryQueue.length > 0) {
@@ -4173,6 +4266,7 @@
     }
 
     async function finishQuiz() {
+      stopActiveSpeech();
       const lp = getLangProfile();
       const total = quiz.baseTotal || quiz.questions.length;
       const acc = Math.round((quiz.correctCount / total) * 100);
@@ -4729,6 +4823,42 @@
       downloadStoryCard();
     }
 
+    function getNewsKey(n) {
+      if (!n) return '';
+      return `${String(n.date || '').trim()}|${String(n.title || n.summaryTarget || n.id || '').trim()}`;
+    }
+
+    function markNewsSeen(key) {
+      if (!key) return;
+      if (!state.seenNewsByLang) state.seenNewsByLang = {};
+      const lang = state.targetLang || 'ja';
+      if (!state.seenNewsByLang[lang]) state.seenNewsByLang[lang] = {};
+      state.seenNewsByLang[lang][key] = Date.now();
+    }
+
+    function getPrioritizedNewsList(newsList) {
+      const lang = state.targetLang || 'ja';
+      const seenMap = (state.seenNewsByLang && state.seenNewsByLang[lang]) ? state.seenNewsByLang[lang] : {};
+      // Preserve original index so newer appended rows break date ties
+      const indexed = newsList.map((n, idx) => ({
+        n,
+        idx,
+        key: getNewsKey(n),
+        seenAt: Number(seenMap[getNewsKey(n)] || 0),
+        dateStr: String(n.date || '')
+      }));
+      const unseen = indexed.filter(x => !x.seenAt).sort((a, b) => {
+        if (b.dateStr !== a.dateStr) return b.dateStr.localeCompare(a.dateStr);
+        return b.idx - a.idx;
+      });
+      const seen = indexed.filter(x => x.seenAt > 0).sort((a, b) => {
+        if (a.seenAt !== b.seenAt) return a.seenAt - b.seenAt; // least recently practiced first
+        if (b.dateStr !== a.dateStr) return b.dateStr.localeCompare(a.dateStr);
+        return b.idx - a.idx;
+      });
+      return [...unseen, ...seen].map(x => x.n);
+    }
+
     function parseNewsKeywordPairs(n) {
       return String((n && n.keywords) || '').split(/[、,，\n]+/).map(s => s.trim()).map(item => {
         const m = item.match(/^(.+?)[（(]([^）)]+)[）)]$/);
@@ -4859,6 +4989,39 @@
         }
       }
       return null;
+    }
+
+    // Type 5: 純聽力新聞主旨題（先聽新聞語音，再選出正確中文主旨）
+    function makeNewsListeningMcq(n) {
+      if (!n || !n.summaryTarget || !n.summaryZh) return null;
+      const lp = getLangProfile();
+      const ans = String(n.summaryZh).trim();
+      const otherZhs = [];
+      for (const x of shuffle((APP_DATA.news || []).filter(x => x.id !== n.id && x.summaryZh))) {
+        const z = String(x.summaryZh).trim();
+        if (z && z !== ans && !otherZhs.includes(z)) otherZhs.push(z);
+        if (otherZhs.length >= 3) break;
+      }
+      const fallbackDists = [];
+      if (otherZhs.length < 3) {
+        for (const v of shuffle((APP_DATA.vocab || []).filter(v => v.zh))) {
+          const cand = `這則新聞主要討論「${String(v.zh).trim()}」的相關趨勢`;
+          if (cand !== ans && !otherZhs.includes(cand) && !fallbackDists.includes(cand)) fallbackDists.push(cand);
+          if (otherZhs.length + fallbackDists.length >= 3) break;
+        }
+      }
+      const dists = [...otherZhs, ...fallbackDists].slice(0, 3);
+      if (dists.length < 3) return null;
+      return {
+        id: 'nwl_' + Math.random().toString(36).slice(2, 7),
+        type: 'listening',
+        badge: `🎧 ${lp.shortName}聽新聞選主旨`,
+        prompt: '仔細聽這段新聞播報，選出最符合的主旨：',
+        audioText: n.summaryTarget,
+        options: shuffle([ans, ...dists]),
+        answer: ans,
+        explain: `新聞原文：${n.summaryTarget}｜主旨：${ans}`
+      };
     }
 
     function closeQuizOverlay() {
@@ -5259,9 +5422,15 @@
       const offsets = ['translate-x-0', 'sm:-translate-x-14', 'sm:translate-x-0', 'sm:translate-x-14', 'sm:translate-x-0'];
 
       const equippedObj = getEquippedTitleObj();
+      let nextPendingNode = null;
+      for (const u of cachedUnits) {
+        const found = u.nodes.find(n => !state.completedNodes.includes(n.id) && !n.sheetGraded);
+        if (found) { nextPendingNode = found; break; }
+      }
       let html = `
         <section class="mb-5">
-          <div class="bg-white border-2 border-duo-border rounded-3xl px-5 py-4 flex items-center gap-4 shadow-xs">
+          <div class="bg-white border-2 border-duo-border rounded-3xl px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-4 shadow-xs">
+            <div class="flex items-center gap-4 flex-1 min-w-0">
             <label for="avatar-upload-input" class="relative group cursor-pointer shrink-0" title="點擊上傳或更換個人照片">
               ${state.userAvatar
                 ? `<img src="${state.userAvatar}" alt="個人頭像" class="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border-3 border-duo-green shadow-xs group-hover:brightness-95 transition" />`
@@ -5286,6 +5455,15 @@
                 </div>
               ` : ''}
             </div>
+            </div>
+            ${nextPendingNode ? `
+              <button type="button" onclick="launchNode('${escJsAttr(nextPendingNode.id)}')" class="btn-3d w-full sm:w-auto px-5 py-3 rounded-2xl bg-duo-green border-b-4 border-duo-greenDark text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 hover:brightness-105 shrink-0">
+                <i data-lucide="play" class="w-4 h-4 fill-white shrink-0"></i>
+                <span class="truncate max-w-[220px]">繼續：${esc(nextPendingNode.title)}</span>
+              </button>
+            ` : `
+              <span class="self-start sm:self-center px-3.5 py-2 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 font-black text-xs shrink-0">✅ 目前章節已全部通關</span>
+            `}
           </div>
         </section>
         ${(APP_DATA.news && APP_DATA.news.length > 0) ? (() => {
@@ -5338,16 +5516,18 @@
 
       cachedUnits.forEach(unit => {
         const doneCount = unit.nodes.filter(n => state.completedNodes.includes(n.id) || n.sheetGraded).length;
+        const allDone = unit.nodes.length > 0 && doneCount === unit.nodes.length;
+        const isCollapsed = allDone && !expandedCompletedUnits.has(unit.id);
         html += `
           <div>
-            <div class="${headerColors[unit.color]} border-b-4 rounded-3xl p-5 text-white mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-xs">
+            <div ${allDone ? `onclick="toggleCompletedUnit('${escJsAttr(unit.id)}')" role="button"` : ''} class="${headerColors[unit.color]} border-b-4 rounded-3xl p-4 sm:p-5 text-white ${isCollapsed ? 'mb-1 cursor-pointer hover:brightness-105 transition' : 'mb-6'} flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-xs">
               <div>
-                <h3 class="text-lg font-black">${esc(unit.title)}</h3>
+                <h3 class="text-base sm:text-lg font-black">${allDone ? '✅ ' : ''}${esc(unit.title)}</h3>
                 <p class="text-xs font-bold text-white/90 mt-0.5">${esc(unit.subtitle)}</p>
               </div>
-              <span class="self-start sm:self-center px-3 py-1 rounded-xl bg-black/15 text-xs font-black">${doneCount} / ${unit.nodes.length} 已完成</span>
+              <span class="self-start sm:self-center px-3 py-1 rounded-xl bg-black/15 text-xs font-black whitespace-nowrap">${allDone ? (isCollapsed ? '已通關・展開複習 ▾' : '已通關・收合 ▴') : `${doneCount} / ${unit.nodes.length} 已完成`}</span>
             </div>
-            <div class="flex flex-col items-center gap-6 py-2">
+            ${isCollapsed ? '' : `<div class="flex flex-col items-center gap-6 py-2">
               ${unit.nodes.map((node, idx) => {
                 const done = state.completedNodes.includes(node.id) || node.sheetGraded;
                 const btnColor = node.isBoss ? 'bg-duo-yellow border-duo-yellowDark text-amber-950' : done ? 'bg-duo-yellow border-duo-yellowDark text-amber-950' : nodeColors[unit.color] + ' text-white';
@@ -5366,7 +5546,7 @@
                   </div>
                 `;
               }).join('')}
-            </div>
+            </div>`}
           </div>
         `;
       });
@@ -6374,7 +6554,7 @@
     }
 
     document.querySelectorAll('.nav-btn').forEach(btn => {
-      btn.addEventListener('click', () => { stopCommuteAudioLoop(); if (btn.dataset.tab === 'library') { librarySubTab = 'vocab'; librarySearch = ''; } currentTab = btn.dataset.tab; playSfx('tap'); renderCurrentView(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+      btn.addEventListener('click', () => { stopCommuteAudioLoop(); stopActiveSpeech(); if (btn.dataset.tab === 'library') { librarySubTab = 'vocab'; librarySearch = ''; } currentTab = btn.dataset.tab; playSfx('tap'); renderCurrentView(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
     });
 
     document.addEventListener('keydown', (e) => {
