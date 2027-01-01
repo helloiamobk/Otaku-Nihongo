@@ -4650,6 +4650,23 @@
       return lines.length;
     }
 
+    function drawGradientText(ctx, text, x, y, colorStops, maxW) {
+      const m = ctx.measureText(text);
+      const w = Math.max(120, m.width);
+      const g = ctx.createLinearGradient(x - w / 2, y - 120, x + w / 2, y + 20);
+      colorStops.forEach(([pos, col]) => g.addColorStop(pos, col));
+      ctx.fillStyle = g;
+      if (maxW) ctx.fillText(text, x, y, maxW);
+      else ctx.fillText(text, x, y);
+    }
+
+    function splitExampleForCard(raw) {
+      const s = String(raw || '').trim();
+      const m = s.match(/^(.+?)[（(]([^）)]+)[）)]\s*$/);
+      if (m) return { target: m[1].trim(), zh: m[2].trim() };
+      return { target: s, zh: '' };
+    }
+
     async function renderStoryCardCanvas(opts) {
       const lp = getLangProfile();
       const equipped = getEquippedTitleObj();
@@ -4658,33 +4675,103 @@
       canvas.height = 1920;
       const ctx = canvas.getContext('2d');
 
-      const grad = ctx.createLinearGradient(0, 0, 1080, 1920);
-      grad.addColorStop(0, '#0F172A');
-      grad.addColorStop(0.55, '#132A2E');
-      grad.addColorStop(1, '#1E1B4B');
-      ctx.fillStyle = grad;
+      // 1. Deep midnight editorial base gradient
+      const bgGrad = ctx.createLinearGradient(0, 0, 1080, 1920);
+      bgGrad.addColorStop(0, '#090E1A');
+      bgGrad.addColorStop(0.48, '#0F1B2D');
+      bgGrad.addColorStop(1, '#111827');
+      ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, 1080, 1920);
 
-      const g1 = ctx.createRadialGradient(220, 320, 20, 220, 320, 420);
-      g1.addColorStop(0, 'rgba(88, 204, 2, 0.28)');
-      g1.addColorStop(1, 'rgba(88, 204, 2, 0)');
-      ctx.fillStyle = g1;
-      ctx.fillRect(0, 0, 1080, 900);
+      // Ambient aurora mesh glows
+      const glows = [
+        [860, 260, 480, 'rgba(88, 204, 2, 0.24)'],
+        [180, 820, 440, 'rgba(28, 176, 246, 0.18)'],
+        [820, 1520, 500, 'rgba(139, 92, 246, 0.20)'],
+        [240, 1700, 360, 'rgba(88, 204, 2, 0.12)']
+      ];
+      glows.forEach(([gx, gy, gr, col]) => {
+        const rg = ctx.createRadialGradient(gx, gy, 10, gx, gy, gr);
+        rg.addColorStop(0, col);
+        rg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = rg;
+        ctx.fillRect(0, 0, 1080, 1920);
+      });
 
-      const g2 = ctx.createRadialGradient(860, 1450, 20, 860, 1450, 460);
-      g2.addColorStop(0, 'rgba(28, 176, 246, 0.26)');
-      g2.addColorStop(1, 'rgba(28, 176, 246, 0)');
-      ctx.fillStyle = g2;
-      ctx.fillRect(300, 900, 780, 1020);
+      // Subtle architectural dot grid texture
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
+      for (let gx = 48; gx < 1080; gx += 48) {
+        for (let gy = 48; gy < 1920; gy += 48) {
+          ctx.beginPath();
+          ctx.arc(gx, gy, 1.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
 
-      const todayStr = new Date().toISOString().slice(0, 10);
-      drawRoundRect(ctx, 220, 130, 640, 76, 38);
-      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      // Outer subtle editorial frame
+      drawRoundRect(ctx, 42, 42, 996, 1836, 56);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.07)';
+      ctx.stroke();
+
+      // 2. Top Editorial Header (NO date/time)
+      // Left: Brand lockup
+      ctx.beginPath();
+      ctx.arc(104, 144, 10, 0, Math.PI * 2);
+      ctx.fillStyle = '#58CC02';
       ctx.fill();
-      ctx.fillStyle = '#E2E8F0';
-      ctx.font = '800 32px "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#F8FAFC';
+      ctx.font = '900 36px "Noto Sans TC", sans-serif';
+      ctx.fillText('哈士奇學語言', 128, 156);
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.78)';
+      ctx.font = '800 20px Nunito, "Noto Sans TC", sans-serif';
+      ctx.fillText('DAILY LANGUAGE CHECK-IN', 128, 190);
+
+      // Right: Language badge pill
+      const langPillText = `${lp.flag}  ${lp.name}`;
+      ctx.font = '800 30px "Noto Sans TC", sans-serif';
+      const langPillW = Math.max(196, Math.min(340, ctx.measureText(langPillText).width + 64));
+      const langPillX = 996 - langPillW;
+      drawRoundRect(ctx, langPillX, 118, langPillW, 68, 34);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.09)';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+      ctx.stroke();
       ctx.textAlign = 'center';
-      ctx.fillText(`哈士奇學語言 ｜ ${lp.flag} ${lp.name} ｜ ${todayStr}`, 540, 179);
+      ctx.fillStyle = '#F1F5F9';
+      ctx.fillText(langPillText, langPillX + langPillW / 2, 163);
+
+      // 3. Sculpted Hero Glass Card
+      const heroX = 84, heroY = 242, heroW = 912, heroH = 788;
+      drawRoundRect(ctx, heroX, heroY, heroW, heroH, 52);
+      const cardGrad = ctx.createLinearGradient(heroX, heroY, heroX, heroY + heroH);
+      cardGrad.addColorStop(0, 'rgba(255, 255, 255, 0.10)');
+      cardGrad.addColorStop(1, 'rgba(255, 255, 255, 0.035)');
+      ctx.fillStyle = cardGrad;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+      ctx.stroke();
+
+      // Top highlight accent line inside hero card
+      const topLineGrad = ctx.createLinearGradient(260, heroY, 820, heroY);
+      topLineGrad.addColorStop(0, 'rgba(88, 204, 2, 0)');
+      topLineGrad.addColorStop(0.5, 'rgba(88, 204, 2, 0.75)');
+      topLineGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = topLineGrad;
+      ctx.fillRect(260, heroY, 560, 4);
+
+      // Avatar with dual luminous ring
+      const avCx = 540, avCy = 390, avR = 104;
+      const avGlow = ctx.createRadialGradient(avCx, avCy, avR - 10, avCx, avCy, avR + 58);
+      avGlow.addColorStop(0, 'rgba(88, 204, 2, 0.35)');
+      avGlow.addColorStop(1, 'rgba(88, 204, 2, 0)');
+      ctx.fillStyle = avGlow;
+      ctx.beginPath();
+      ctx.arc(avCx, avCy, avR + 58, 0, Math.PI * 2);
+      ctx.fill();
 
       const avatarSrc = state.userAvatar || MASCOT_IMG;
       await new Promise(resolve => {
@@ -4692,15 +4779,20 @@
         img.onload = () => {
           ctx.save();
           ctx.beginPath();
-          ctx.arc(540, 390, 128, 0, Math.PI * 2);
+          ctx.arc(avCx, avCy, avR, 0, Math.PI * 2);
           ctx.closePath();
           ctx.clip();
-          ctx.drawImage(img, 412, 262, 256, 256);
+          ctx.drawImage(img, avCx - avR, avCy - avR, avR * 2, avR * 2);
           ctx.restore();
+
+          const ringGrad = ctx.createLinearGradient(avCx - avR, avCy - avR, avCx + avR, avCy + avR);
+          ringGrad.addColorStop(0, '#86EFAC');
+          ringGrad.addColorStop(0.5, '#58CC02');
+          ringGrad.addColorStop(1, '#38BDF8');
           ctx.beginPath();
-          ctx.arc(540, 390, 132, 0, Math.PI * 2);
-          ctx.lineWidth = 10;
-          ctx.strokeStyle = '#58CC02';
+          ctx.arc(avCx, avCy, avR + 6, 0, Math.PI * 2);
+          ctx.lineWidth = 8;
+          ctx.strokeStyle = ringGrad;
           ctx.stroke();
           resolve();
         };
@@ -4708,73 +4800,145 @@
         img.src = avatarSrc;
       });
 
-      drawRoundRect(ctx, 110, 560, 860, 104, 32);
-      ctx.fillStyle = 'rgba(255, 200, 0, 0.18)';
-      ctx.fill();
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = 'rgba(255, 200, 0, 0.55)';
-      ctx.stroke();
-      ctx.fillStyle = '#FDE68A';
-      ctx.font = '900 40px "Noto Sans TC", sans-serif';
-      ctx.fillText(`${equipped.icon} ${equipped.title}`, 540, 626);
-
-      ctx.fillStyle = '#94A3B8';
-      ctx.font = '700 34px "Noto Sans TC", sans-serif';
-      ctx.fillText(opts.modeLabel || '今日語言闖關完成', 540, 735);
-
-      ctx.fillStyle = '#58CC02';
-      ctx.font = '900 132px Nunito, "Noto Sans TC", sans-serif';
-      ctx.fillText(opts.accText || '100%', 540, 890);
-      ctx.fillStyle = '#CBD5E1';
-      ctx.font = '800 34px "Noto Sans TC", sans-serif';
-      ctx.fillText(opts.detailText || '今日挑戰達成', 540, 955);
-
-      drawRoundRect(ctx, 100, 1030, 415, 210, 36);
-      ctx.fillStyle = 'rgba(255,255,255,0.08)';
-      ctx.fill();
-      ctx.fillStyle = '#FDBA74';
-      ctx.font = '800 30px "Noto Sans TC", sans-serif';
-      ctx.fillText('🔥 連續學習天數', 307, 1100);
-      ctx.fillStyle = '#FFFFFF';
-      ctx.font = '900 68px Nunito, "Noto Sans TC", sans-serif';
-      ctx.fillText(`${state.streak || 1} 天`, 307, 1190);
-
-      drawRoundRect(ctx, 565, 1030, 415, 210, 36);
-      ctx.fillStyle = 'rgba(255,255,255,0.08)';
-      ctx.fill();
-      ctx.fillStyle = '#7DD3FC';
-      ctx.font = '800 30px "Noto Sans TC", sans-serif';
-      ctx.fillText('⚡ 最高連擊紀錄', 772, 1100);
-      ctx.fillStyle = '#FFFFFF';
-      ctx.font = '900 68px Nunito, "Noto Sans TC", sans-serif';
-      ctx.fillText(`${opts.combo || 0} 連勝`, 772, 1190);
-
-      const sampleVocab = (APP_DATA.vocab || []).find(v => v && v.example);
-      const quoteText = sampleVocab ? sampleVocab.example : `${lp.name}學習打卡達成！每天進步一點點`;
-      drawRoundRect(ctx, 100, 1300, 880, 340, 40);
-      ctx.fillStyle = 'rgba(255,255,255,0.07)';
+      // Equipped Title Pill (auto-sized)
+      const titleStr = `${equipped.icon} ${equipped.title}`;
+      ctx.font = '900 34px "Noto Sans TC", sans-serif';
+      const titleW = Math.min(780, Math.max(300, ctx.measureText(titleStr).width + 80));
+      drawRoundRect(ctx, 540 - titleW / 2, 526, titleW, 70, 35);
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.14)';
       ctx.fill();
       ctx.lineWidth = 2;
-      ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.45)';
       ctx.stroke();
-      ctx.fillStyle = '#38BDF8';
-      ctx.font = '800 30px "Noto Sans TC", sans-serif';
-      ctx.textAlign = 'left';
-      ctx.fillText('💬 今日精選金句', 150, 1368);
-      ctx.fillStyle = '#F8FAFC';
-      ctx.font = '700 38px "Noto Sans JP", "Noto Sans TC", sans-serif';
-      wrapCanvasText(ctx, quoteText, 150, 1440, 780, 56, 3);
-
       ctx.textAlign = 'center';
-      ctx.fillStyle = 'rgba(226, 232, 240, 0.55)';
-      ctx.font = '700 28px "Noto Sans TC", sans-serif';
-      ctx.fillText('哈士奇學語言 • 每天 3 分鐘升級外語力', 540, 1790);
+      ctx.fillStyle = '#FDE68A';
+      ctx.fillText(titleStr, 540, 573, titleW - 44);
+
+      // Mode Label
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = '800 32px "Noto Sans TC", sans-serif';
+      ctx.fillText(opts.modeLabel || '今日語言闖關完成', 540, 668, 800);
+
+      // Hero Metric (giant gradient typography + soft glow)
+      const accStr = String(opts.accText || '100%');
+      const accFontSize = accStr.length > 5 ? 124 : accStr.length > 4 ? 144 : 168;
+      ctx.save();
+      ctx.shadowColor = 'rgba(88, 204, 2, 0.35)';
+      ctx.shadowBlur = 42;
+      ctx.font = `900 ${accFontSize}px Nunito, "Noto Sans TC", sans-serif`;
+      drawGradientText(ctx, accStr, 540, 852, [
+        [0, '#BBF7D0'],
+        [0.45, '#58CC02'],
+        [1, '#38BDF8']
+      ], 820);
+      ctx.restore();
+
+      // Detail Badge Pill
+      const detailStr = opts.detailText || '今日挑戰達成';
+      ctx.font = '800 30px "Noto Sans TC", sans-serif';
+      const detailW = Math.min(720, Math.max(280, ctx.measureText(detailStr).width + 76));
+      drawRoundRect(ctx, 540 - detailW / 2, 902, detailW, 64, 32);
+      ctx.fillStyle = 'rgba(88, 204, 2, 0.14)';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(88, 204, 2, 0.35)';
+      ctx.stroke();
+      ctx.fillStyle = '#DCFCE7';
+      ctx.fillText(detailStr, 540, 945, detailW - 40);
+
+      // 4. Bento Stat Tiles Row
+      const tileY = 1072, tileH = 220, tileW = 438;
+      const drawStatTile = (x, label, valNum, valUnit, accentHex, labelHex) => {
+        drawRoundRect(ctx, x, tileY, tileW, tileH, 40);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.065)';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+        ctx.stroke();
+
+        // Short colored accent pill at top-left
+        drawRoundRect(ctx, x + 40, tileY + 32, 48, 8, 4);
+        ctx.fillStyle = accentHex;
+        ctx.fill();
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = labelHex;
+        ctx.font = '800 28px "Noto Sans TC", sans-serif';
+        ctx.fillText(label, x + 40, tileY + 86);
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '900 76px Nunito, "Noto Sans TC", sans-serif';
+        const numStr = String(valNum);
+        ctx.fillText(numStr, x + 40, tileY + 176);
+        const numW = ctx.measureText(numStr).width;
+        ctx.fillStyle = 'rgba(203, 213, 225, 0.8)';
+        ctx.font = '800 32px "Noto Sans TC", sans-serif';
+        ctx.fillText(valUnit, x + 52 + numW, tileY + 170);
+      };
+
+      drawStatTile(84, '🔥 連續學習', state.streak || 1, '天', '#FB923C', '#FDBA74');
+      drawStatTile(558, '⚡ 最高連擊', opts.combo || 0, '連勝', '#38BDF8', '#7DD3FC');
+
+      // 5. Editorial Quote Card ("今日金句")
+      const qX = 84, qY = 1334, qW = 912, qH = 386;
+      drawRoundRect(ctx, qX, qY, qW, qH, 44);
+      const qGrad = ctx.createLinearGradient(qX, qY, qX + qW, qY + qH);
+      qGrad.addColorStop(0, 'rgba(255, 255, 255, 0.08)');
+      qGrad.addColorStop(1, 'rgba(56, 189, 248, 0.06)');
+      ctx.fillStyle = qGrad;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+      ctx.stroke();
+
+      // Left vertical gradient bar
+      drawRoundRect(ctx, qX + 36, qY + 46, 8, qH - 92, 4);
+      const barGrad = ctx.createLinearGradient(0, qY + 46, 0, qY + qH - 46);
+      barGrad.addColorStop(0, '#38BDF8');
+      barGrad.addColorStop(1, '#58CC02');
+      ctx.fillStyle = barGrad;
+      ctx.fill();
+
+      // Decorative oversized quotation mark
+      ctx.textAlign = 'right';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+      ctx.font = '900 180px Georgia, serif';
+      ctx.fillText('”', qX + qW - 44, qY + 180);
+
+      // Quote header
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#38BDF8';
+      ctx.font = '800 26px Nunito, "Noto Sans TC", sans-serif';
+      ctx.fillText("TODAY'S PHRASE  ·  今日金句", qX + 74, qY + 84);
+
+      const vocabWithEx = (APP_DATA.vocab || []).filter(v => v && v.example);
+      const sampleVocab = vocabWithEx.length ? vocabWithEx[vocabWithEx.length - 1] : null;
+      const quoteRaw = sampleVocab ? sampleVocab.example : `${lp.name}學習打卡達成！每天進步一點點`;
+      const parts = splitExampleForCard(quoteRaw);
+
+      ctx.fillStyle = '#F8FAFC';
+      ctx.font = '700 38px "Noto Sans JP", "Noto Sans KR", "Noto Sans TC", sans-serif';
+      const maxTargetLines = parts.zh ? 2 : 3;
+      const usedLines = wrapCanvasText(ctx, parts.target, qX + 74, qY + 154, 780, 56, maxTargetLines);
+
+      if (parts.zh) {
+        ctx.fillStyle = '#94A3B8';
+        ctx.font = '600 29px "Noto Sans TC", sans-serif';
+        const zhStartY = qY + 154 + usedLines * 56 + 18;
+        wrapCanvasText(ctx, parts.zh, qX + 74, zhStartY, 780, 44, 2);
+      }
+
+      // 6. Minimal Footer
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.45)';
+      ctx.font = '700 26px "Noto Sans TC", sans-serif';
+      ctx.fillText('哈士奇學語言  •  每天 3 分鐘升級外語力', 540, 1812);
 
       return canvas.toDataURL('image/png');
     }
 
     async function openStoryCardModal(opts) {
-      openModal('📸 IG 限動戰績打卡卡', '<div id="story-card-box" class="py-8 text-center text-sm font-bold text-gray-500">正在合成高清 9:16 打卡卡...</div>', [
+      openModal('📸 戰績打卡卡', '<div id="story-card-box" class="py-8 text-center text-sm font-bold text-gray-500">正在合成高清 9:16 打卡卡...</div>', [
         { label: '關閉', style: 'bg-white border-2 border-b-4 border-duo-border text-gray-600', onClick: closeModal }
       ]);
       try {
@@ -4783,16 +4947,15 @@
         if (box) {
           box.className = 'flex flex-col items-center gap-3';
           box.innerHTML = `
-            <img src="${lastStoryCardDataUrl}" alt="IG 限動戰績打卡卡" class="w-full max-w-[240px] rounded-2xl shadow-lg border-2 border-duo-border" />
-            <p class="text-[11px] font-bold text-gray-400 text-center">iPhone 可點「分享到限動」直接存相簿或發 IG 限動</p>
+            <img src="${lastStoryCardDataUrl}" alt="戰績打卡卡" class="w-full max-w-[250px] rounded-2xl shadow-xl border-2 border-duo-border" />
+            <p class="text-[11px] font-bold text-gray-400 text-center">長按圖片可直接存到相簿，或點下方按鈕儲存圖片</p>
           `;
         }
         const btnBox = document.getElementById('modal-btns');
         if (btnBox) {
           btnBox.innerHTML = `
-            <button onclick="closeModal()" class="btn-3d px-4 py-2.5 rounded-2xl bg-white border-2 border-b-4 border-duo-border text-gray-600 font-black text-xs">關閉</button>
-            <button onclick="downloadStoryCard()" class="btn-3d px-4 py-2.5 rounded-2xl bg-sky-50 border-2 border-b-4 border-sky-200 text-duo-blue font-black text-xs">⬇️ 下載 PNG</button>
-            <button onclick="shareStoryCard()" class="btn-3d px-4 py-2.5 rounded-2xl bg-duo-green border-b-4 border-duo-greenDark text-white font-black text-xs">📤 分享到限動</button>
+            <button onclick="closeModal()" class="btn-3d px-5 py-2.5 rounded-2xl bg-white border-2 border-b-4 border-duo-border text-gray-600 font-black text-xs">關閉</button>
+            <button onclick="downloadStoryCard()" class="btn-3d px-5 py-2.5 rounded-2xl bg-duo-green border-b-4 border-duo-greenDark text-white font-black text-xs">💾 儲存圖片</button>
           `;
         }
       } catch (e) {
@@ -4804,23 +4967,9 @@
       if (!lastStoryCardDataUrl) return;
       const a = document.createElement('a');
       a.href = lastStoryCardDataUrl;
-      a.download = `husky-lang-story-${new Date().toISOString().slice(0, 10)}.png`;
+      a.download = `husky-lang-card.png`;
       a.click();
-      showToast('已下載 9:16 戰績打卡卡！');
-    }
-
-    async function shareStoryCard() {
-      if (!lastStoryCardDataUrl) return;
-      try {
-        const res = await fetch(lastStoryCardDataUrl);
-        const blob = await res.blob();
-        const file = new File([blob], 'husky-lang-story.png', { type: 'image/png' });
-        if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          await navigator.share({ files: [file], title: '哈士奇學語言・今日戰績打卡' });
-          return;
-        }
-      } catch (e) {}
-      downloadStoryCard();
+      showToast('已儲存 9:16 戰績打卡卡！');
     }
 
     function getNewsKey(n) {
