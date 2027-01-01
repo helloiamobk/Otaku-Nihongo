@@ -355,21 +355,18 @@
           <div id="sidebar-ach-bar" class="h-full bg-amber-400 rounded-full transition-all duration-500" style="width: 0%"></div>
         </div>
       </button>
-      <button onclick="openCustomQuizModal()" class="btn-3d mt-3.5 w-full py-2.5 rounded-xl bg-duo-blue border-b-4 border-duo-blueDark text-white font-extrabold text-xs flex items-center justify-center gap-1.5 hover:brightness-105">
-        <i data-lucide="sparkles" class="w-4 h-4"></i>自訂多題型特訓
-      </button>
     </div>
   </aside>
 
   <!-- Main Column -->
-  <div class="flex-1 flex flex-col min-h-screen pb-20 md:pb-0">
+  <div class="flex-1 min-w-0 flex flex-col min-h-screen pb-20 md:pb-0">
     <!-- Top Stats Header -->
-    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b-2 border-duo-border px-4 md:px-8 py-3 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2 md:hidden">
-        <img data-mascot="1" src="" alt="藍眼白貓老師" class="w-9 h-9 rounded-xl object-cover border-2 border-duo-green shrink-0" />
-        <span class="font-black text-duo-green text-base tracking-tight whitespace-nowrap">哈士奇學語言</span>
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b-2 border-duo-border px-3 md:px-8 py-2.5 sm:py-3 flex items-center justify-between gap-1.5 sm:gap-2">
+      <div class="flex items-center gap-1.5 sm:gap-2 md:hidden min-w-0">
+        <img data-mascot="1" src="" alt="藍眼白貓老師" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl object-cover border-2 border-duo-green shrink-0" />
+        <span class="font-black text-duo-green text-[13px] sm:text-base tracking-tight whitespace-nowrap shrink-0">哈士奇學語言</span>
         <select id="mobile-lang-select" onchange="switchTargetLanguage(this.value)" aria-label="切換學習目標語言"
-          class="px-2 py-1 rounded-xl border-2 border-duo-border bg-duo-surface font-black text-xs text-gray-700 focus:outline-none focus:border-duo-blue">
+          class="px-1.5 sm:px-2 py-1 rounded-xl border-2 border-duo-border bg-duo-surface font-black text-xs text-gray-700 focus:outline-none focus:border-duo-blue min-w-0 max-w-[84px] sm:max-w-none shrink">
         </select>
       </div>
 
@@ -377,19 +374,19 @@
       <button id="cloud-status-pill" onclick="handleCloudPillClick()" class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-extrabold border transition hover:brightness-95">
       </button>
 
-      <div class="flex items-center gap-2 sm:gap-3">
-        <div id="streak-badge" class="hidden items-center gap-1.5 px-3 py-1 rounded-xl bg-orange-50 border border-orange-200" title="每日連勝天數">
-          <span class="text-base">🔥</span>
-          <span id="stat-streak" class="font-black text-duo-orange text-sm">1</span>
-          <span class="text-xs font-extrabold text-orange-400">天連勝</span>
+      <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
+        <div id="streak-badge" class="hidden items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 rounded-xl bg-orange-50 border border-orange-200 whitespace-nowrap shrink-0" title="每日連勝天數">
+          <span class="text-sm sm:text-base leading-none">🔥</span>
+          <span id="stat-streak" class="font-black text-duo-orange text-xs sm:text-sm leading-none">1</span>
+          <span class="hidden sm:inline text-xs font-extrabold text-orange-400">天連勝</span>
         </div>
-        <button id="btn-voice-settings" onclick="openVoiceModal()" class="p-2 rounded-xl border-2 border-duo-border text-gray-500 hover:bg-gray-100 transition" title="語音與語速設定">
+        <button id="btn-voice-settings" onclick="openVoiceModal()" class="p-1.5 sm:p-2 rounded-xl border-2 border-duo-border text-gray-500 hover:bg-gray-100 transition shrink-0" title="語音與語速設定">
           <i data-lucide="audio-lines" class="w-4 h-4"></i>
         </button>
-        <button id="btn-dark-mode" onclick="toggleDarkMode()" class="p-2 rounded-xl border-2 border-duo-border text-gray-500 hover:bg-gray-100 transition" title="深色模式">
+        <button id="btn-dark-mode" onclick="toggleDarkMode()" class="p-1.5 sm:p-2 rounded-xl border-2 border-duo-border text-gray-500 hover:bg-gray-100 transition shrink-0" title="深色模式">
           <i data-lucide="moon" class="w-4 h-4"></i>
         </button>
-        <button id="btn-mute" onclick="toggleMute()" class="p-2 rounded-xl border-2 border-duo-border text-gray-500 hover:bg-gray-100 transition" title="切換音效">
+        <button id="btn-mute" onclick="toggleMute()" class="p-1.5 sm:p-2 rounded-xl border-2 border-duo-border text-gray-500 hover:bg-gray-100 transition shrink-0" title="切換音效">
           <i data-lucide="volume-2" class="w-4 h-4"></i>
         </button>
       </div>
@@ -1202,6 +1199,7 @@
     let radarFilter = 'all';
     let radarCat = 'all';
     let librarySubTab = 'vocab';
+    let homeNewsExpanded = false;
     let librarySearch = '';
     let libraryFavOnly = false;
     let flashcardState = null;
@@ -3417,6 +3415,27 @@
         shuffle(targets).slice(0, count).forEach(w => pool.push(makeWeakQuestion(w)));
         return pool;
       }
+      if (mode === 'news_reading') {
+        const newsList = (APP_DATA.news || []).filter(n => n && n.summaryTarget && n.summaryZh);
+        if (!newsList.length) {
+          showToast('目前還沒有同步到時事新聞，請先至「同步」分頁更新題庫！', 'info');
+          return pool;
+        }
+        // Build balanced mix across all 4 news comprehension formats:
+        // 1) 主旨理解, 2) 新聞詞義, 3) 標題配對, 4) 新聞上下文填空
+        const mainQs = shuffle(newsList).map(makeNewsMcq).filter(Boolean);
+        const kwQs = shuffle(newsList).map(makeNewsKeywordMcq).filter(Boolean);
+        const headQs = shuffle(newsList).map(makeNewsHeadlineMcq).filter(Boolean);
+        const clozeQs = shuffle(newsList).map(makeNewsClozeFill).filter(Boolean);
+        const buckets = [mainQs, kwQs, headQs, clozeQs];
+        let idx = 0;
+        while (pool.length < count && buckets.some(b => b.length > 0)) {
+          const b = buckets[idx % buckets.length];
+          if (b.length > 0) pool.push(b.shift());
+          idx++;
+        }
+        return shuffle(pool).slice(0, Math.min(count, pool.length));
+      }
       if (mode === 'vocab_blitz') {
         const allV = APP_DATA.vocab || [];
         if (!allV.length) return pool;
@@ -3873,6 +3892,11 @@
       let pool = [];
       if (String(q.id || '').startsWith('kf_')) {
         pool = (APP_DATA.katakana || []).map(k => (lp.specialMode === 'katakana' || lp.specialMode === 'hangul') ? (k.romaji || k.hira) : k.kata);
+      } else if (String(q.id || '').startsWith('nwf_')) {
+        const kwTerms = [];
+        (APP_DATA.news || []).forEach(n => parseNewsKeywordPairs(n).forEach(p => { if (p.term) kwTerms.push(p.term); }));
+        const vocabTerms = (APP_DATA.vocab || []).map(v => String(v.jp || '').split('/')[0].replace(/（.*?）|\(.*?\)/g, '').trim()).filter(Boolean);
+        pool = [...kwTerms, ...vocabTerms];
       } else if (String(q.id || '').startsWith('gf_')) {
         pool = (APP_DATA.grammar || []).map(g => cleanGrammarDistractorChunk(g.pattern, lp.code)).filter(Boolean);
       } else {
@@ -4705,25 +4729,136 @@
       downloadStoryCard();
     }
 
+    function parseNewsKeywordPairs(n) {
+      return String((n && n.keywords) || '').split(/[、,，\n]+/).map(s => s.trim()).map(item => {
+        const m = item.match(/^(.+?)[（(]([^）)]+)[）)]$/);
+        if (!m) return null;
+        return { term: m[1].trim(), meaning: m[2].trim() };
+      }).filter(x => x && x.term && x.meaning);
+    }
+
+    // Type 1: 新聞主旨題（這篇文章的主旨是？）
     function makeNewsMcq(n) {
       if (!n || !n.summaryTarget || !n.summaryZh) return null;
       const lp = getLangProfile();
-      const otherZhs = shuffle((APP_DATA.news || []).filter(x => x.id !== n.id && x.summaryZh).map(x => x.summaryZh)).slice(0, 3);
-      const fallbackDists = shuffle((APP_DATA.vocab || []).filter(v => v.zh).map(v => `這則新聞主要討論「${v.zh}」的相關趨勢`)).slice(0, 3 - otherZhs.length);
+      const ans = String(n.summaryZh).trim();
+      const otherZhs = [];
+      for (const x of shuffle((APP_DATA.news || []).filter(x => x.id !== n.id && x.summaryZh))) {
+        const z = String(x.summaryZh).trim();
+        if (z && z !== ans && !otherZhs.includes(z)) otherZhs.push(z);
+        if (otherZhs.length >= 3) break;
+      }
+      const fallbackDists = [];
+      if (otherZhs.length < 3) {
+        for (const v of shuffle((APP_DATA.vocab || []).filter(v => v.zh))) {
+          const cand = `這則新聞主要討論「${String(v.zh).trim()}」的相關趨勢`;
+          if (cand !== ans && !otherZhs.includes(cand) && !fallbackDists.includes(cand)) fallbackDists.push(cand);
+          if (otherZhs.length + fallbackDists.length >= 3) break;
+        }
+      }
       const dists = [...otherZhs, ...fallbackDists].slice(0, 3);
       if (dists.length < 3) return null;
       return {
         id: 'nw_' + Math.random().toString(36).slice(2, 7),
         type: 'mcq',
-        badge: `📰 ${lp.shortName}時事新聞閱讀`,
-        prompt: n.summaryTarget,
+        badge: `📰 ${lp.shortName}新聞主旨`,
+        prompt: `這篇文章的主旨是？`,
         romajiSource: (lp.code === 'ja' || lp.code === 'ko') ? n.summaryTarget : '',
-        subPrompt: `標題：${n.title || '最新時事'}｜選出最符合這則新聞的中文大意`,
+        subPrompt: `${n.summaryTarget}`,
         audioText: n.summaryTarget,
-        options: shuffle([n.summaryZh, ...dists]),
-        answer: n.summaryZh,
-        explain: `新聞大意：${n.summaryZh}${n.keywords ? '｜關鍵詞：' + n.keywords : ''}`
+        options: shuffle([ans, ...dists]),
+        answer: ans,
+        explain: `主旨：${ans}${n.keywords ? '｜關鍵詞：' + n.keywords : ''}`
       };
+    }
+
+    // Type 2: 新聞單字詞義題（這個單字在文中的意思是？）
+    function makeNewsKeywordMcq(n) {
+      if (!n || !n.keywords || !n.summaryTarget) return null;
+      const lp = getLangProfile();
+      const pairs = parseNewsKeywordPairs(n);
+      if (!pairs.length) return null;
+      const picked = shuffle(pairs)[0];
+      const distPool = [];
+      (APP_DATA.news || []).forEach(x => {
+        parseNewsKeywordPairs(x).forEach(p => {
+          if (p.meaning !== picked.meaning && !distPool.includes(p.meaning)) distPool.push(p.meaning);
+        });
+      });
+      (APP_DATA.vocab || []).forEach(v => {
+        const z = cleanGlossOption(v.zh, v.jp);
+        if (z && z !== picked.meaning && !distPool.includes(z)) distPool.push(z);
+      });
+      const dists = shuffle(distPool).slice(0, 3);
+      if (dists.length < 3) return null;
+      return {
+        id: 'nwk_' + Math.random().toString(36).slice(2, 7),
+        type: 'mcq',
+        badge: `📰 ${lp.shortName}新聞詞義`,
+        prompt: `新聞中的「${picked.term}」是什麼意思？`,
+        romajiSource: (lp.code === 'ja' || lp.code === 'ko') ? picked.term : '',
+        subPrompt: `原文摘錄：${n.summaryTarget}`,
+        audioText: picked.term,
+        options: shuffle([picked.meaning, ...dists]),
+        answer: picked.meaning,
+        explain: `${picked.term}＝${picked.meaning}｜新聞大意：${n.summaryZh || n.title}`
+      };
+    }
+
+    // Type 3: 新聞標題配對題（哪個外語標題最符合這則報導？）
+    function makeNewsHeadlineMcq(n) {
+      if (!n || !n.title || !n.summaryTarget) return null;
+      const lp = getLangProfile();
+      const ans = String(n.title).trim();
+      const otherTitles = [];
+      for (const x of shuffle((APP_DATA.news || []).filter(x => x.id !== n.id && x.title))) {
+        const t = String(x.title).trim();
+        if (t && t !== ans && !otherTitles.includes(t)) otherTitles.push(t);
+        if (otherTitles.length >= 3) break;
+      }
+      if (otherTitles.length < 3) return null;
+      return {
+        id: 'nwh_' + Math.random().toString(36).slice(2, 7),
+        type: 'mcq',
+        badge: `📰 ${lp.shortName}新聞標題配對`,
+        prompt: `哪一個${lp.name}標題最符合這篇報導的內容？`,
+        romajiSource: (lp.code === 'ja' || lp.code === 'ko') ? n.summaryTarget : '',
+        subPrompt: `報導原文：${n.summaryTarget}`,
+        audioText: n.summaryTarget,
+        options: shuffle([ans, ...otherTitles]),
+        answer: ans,
+        explain: `正確標題：${ans}${n.summaryZh ? '｜中文大意：' + n.summaryZh : ''}`
+      };
+    }
+
+    // Type 4: 新聞上下文填空題（在真實新聞句中挖空關鍵詞）
+    function makeNewsClozeFill(n) {
+      if (!n || !n.summaryTarget) return null;
+      const lp = getLangProfile();
+      const pairs = shuffle(parseNewsKeywordPairs(n));
+      for (const p of pairs) {
+        const re = new RegExp(p.term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+        const m = String(n.summaryTarget).match(re);
+        if (m && m[0]) {
+          const matched = m[0];
+          const blanked = String(n.summaryTarget).replace(re, '____');
+          const answers = [matched];
+          if (p.term.toLowerCase() !== matched.toLowerCase()) answers.push(p.term);
+          return {
+            id: 'nwf_' + Math.random().toString(36).slice(2, 7),
+            type: 'fill',
+            sentence: blanked,
+            romajiSource: (lp.code === 'ja' || lp.code === 'ko') ? blanked : '',
+            zh: n.summaryZh || n.title || '',
+            zhTarget: p.meaning,
+            hint: `新聞關鍵詞提示：${p.meaning}`,
+            answers,
+            displayAnswer: matched,
+            explain: `新聞原文：${n.summaryTarget}（${p.term}＝${p.meaning}）`
+          };
+        }
+      }
+      return null;
     }
 
     function closeQuizOverlay() {
@@ -5125,42 +5260,31 @@
 
       const equippedObj = getEquippedTitleObj();
       let html = `
-        <section class="mb-8">
-          <div class="bg-white border-2 border-duo-border rounded-3xl p-5 flex flex-col lg:flex-row items-center gap-5 shadow-xs">
+        <section class="mb-5">
+          <div class="bg-white border-2 border-duo-border rounded-3xl px-5 py-4 flex items-center gap-4 shadow-xs">
             <label for="avatar-upload-input" class="relative group cursor-pointer shrink-0" title="點擊上傳或更換個人照片">
               ${state.userAvatar
-                ? `<img src="${state.userAvatar}" alt="個人頭像" class="w-20 h-20 rounded-full object-cover border-3 border-duo-green shadow-xs group-hover:brightness-95 transition" />`
-                : `<div class="w-20 h-20 rounded-full bg-duo-surface border-2 border-dashed border-gray-300 group-hover:border-duo-blue flex flex-col items-center justify-center text-gray-400 group-hover:text-duo-blue transition">
-                     <i data-lucide="camera" class="w-6 h-6 mb-0.5"></i>
+                ? `<img src="${state.userAvatar}" alt="個人頭像" class="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border-3 border-duo-green shadow-xs group-hover:brightness-95 transition" />`
+                : `<div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-duo-surface border-2 border-dashed border-gray-300 group-hover:border-duo-blue flex flex-col items-center justify-center text-gray-400 group-hover:text-duo-blue transition">
+                     <i data-lucide="camera" class="w-5 h-5 mb-0.5"></i>
                      <span class="text-[10px] font-black">上傳照片</span>
                    </div>`
               }
-              <span class="absolute bottom-0 right-0 w-7 h-7 rounded-full bg-duo-blue border-2 border-white text-white flex items-center justify-center shadow-sm">
-                <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+              <span class="absolute bottom-0 right-0 w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-duo-blue border-2 border-white text-white flex items-center justify-center shadow-sm">
+                <i data-lucide="camera" class="w-3 h-3 sm:w-3.5 sm:h-3.5"></i>
               </span>
               <input id="avatar-upload-input" type="file" accept="image/*" class="hidden" onchange="handleAvatarUpload(this)" />
             </label>
-            <div class="flex-1 text-center lg:text-left">
-              <button onclick="currentTab='achievements'; renderCurrentView();" class="group inline-flex items-center gap-1.5 hover:opacity-85 transition" title="點擊更換稱號">
-                <h2 class="text-xl sm:text-2xl font-black text-gray-800">${equippedObj.icon} ${esc(equippedObj.title)}</h2>
+            <div class="flex-1 min-w-0 text-left">
+              <button onclick="currentTab='achievements'; renderCurrentView();" class="group inline-flex items-center gap-1.5 hover:opacity-85 transition max-w-full" title="點擊更換稱號">
+                <h2 class="text-lg sm:text-2xl font-black text-gray-800 truncate">${equippedObj.icon} ${esc(equippedObj.title)}</h2>
                 <i data-lucide="chevron-right" class="w-4 h-4 text-gray-400 group-hover:text-duo-blue transition shrink-0"></i>
               </button>
-              <div class="mt-2.5 flex items-center justify-center lg:justify-start">
-                ${state.gasUrl
-                  ? `<button onclick="pullFromSheet(false)" class="btn-3d inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-duo-blue border-b-4 border-duo-blueDark text-white text-xs sm:text-sm font-black hover:brightness-105 shadow-xs"><i data-lucide="refresh-cw" class="w-4 h-4"></i>手動更新</button>`
-                  : `<button onclick="currentTab='deploy'; renderCurrentView();" class="btn-3d inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-amber-400 border-b-4 border-amber-600 text-amber-950 text-xs sm:text-sm font-black hover:brightness-105 shadow-xs"><i data-lucide="link" class="w-4 h-4"></i>綁定試算表</button>`
-                }
-              </div>
-            </div>
-            <div class="grid grid-cols-2 gap-2.5 w-full lg:w-auto shrink-0">
-              <button onclick="startQuiz('red_drill', '🔴 紅燈弱項特訓', { count: 10 })" class="btn-3d px-4 py-3 rounded-2xl bg-duo-red border-b-4 border-duo-redDark text-white font-black text-xs flex items-center justify-center gap-1.5"><i data-lucide="flame" class="w-4 h-4"></i>紅燈特訓 (${redCount})</button>
-              <button onclick="startQuiz('vocab_blitz', '⚡ 單字閃電戰', { count: 10 })" class="btn-3d px-4 py-3 rounded-2xl bg-duo-orange border-b-4 border-duo-orangeDark text-white font-black text-xs flex items-center justify-center gap-1.5 hover:brightness-105"><i data-lucide="zap" class="w-4 h-4"></i>單字閃電戰</button>
-              <button onclick="startQuiz('listening_only', '🎧 ${esc(lp.name)}情境聽力專練', { count: 6 })" class="btn-3d px-4 py-3 rounded-2xl bg-indigo-500 border-b-4 border-indigo-700 text-white font-black text-xs flex items-center justify-center gap-1.5"><i data-lucide="headphones" class="w-4 h-4"></i>純聽力專練</button>
-              <button onclick="startQuiz('speaking_only', '🎙️ ${esc(lp.name)}口說跟讀專練', { count: 6 })" class="btn-3d px-4 py-3 rounded-2xl bg-duo-blue border-b-4 border-duo-blueDark text-white font-black text-xs flex items-center justify-center gap-1.5"><i data-lucide="mic" class="w-4 h-4"></i>純語音跟讀</button>
-              <button onclick="startTimeAttack()" class="col-span-2 btn-3d px-4 py-3 rounded-2xl bg-gradient-to-r from-orange-500 to-rose-500 border-b-4 border-rose-700 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 hover:brightness-105">
-                <span>⏱️ 60 秒極速生存戰</span>
-                ${state.timeAttackBest && state.timeAttackBest[state.targetLang] ? `<span class="px-2 py-0.5 rounded-full bg-black/20 text-[11px]">最高 ${state.timeAttackBest[state.targetLang]} 分</span>` : ''}
-              </button>
+              ${!state.gasUrl ? `
+                <div class="mt-2">
+                  <button onclick="currentTab='deploy'; renderCurrentView();" class="btn-3d inline-flex items-center gap-1.5 px-4 py-1.5 rounded-2xl bg-amber-400 border-b-4 border-amber-600 text-amber-950 text-xs font-black hover:brightness-105 shadow-xs"><i data-lucide="link" class="w-3.5 h-3.5"></i>綁定試算表</button>
+                </div>
+              ` : ''}
             </div>
           </div>
         </section>
@@ -5169,24 +5293,41 @@
           const srcRaw = String(latestNews.source || '').trim();
           const urlMatch = srcRaw.match(/https?:\/\/[^\s)）]+/i);
           const newsUrl = urlMatch ? urlMatch[0] : '';
+          if (!homeNewsExpanded) {
+            return `
+              <section class="mb-5 bg-white border-2 border-sky-200 rounded-2xl px-3.5 py-2.5 shadow-xs flex items-center justify-between gap-2.5">
+                <button type="button" onclick="homeNewsExpanded=true; renderLearnView();" class="min-w-0 flex-1 flex items-center gap-2 text-left">
+                  <span class="px-2 py-0.5 rounded-full bg-sky-100 text-duo-blue text-[11px] font-black shrink-0">📰 時事新聞</span>
+                  <span class="font-jp font-extrabold text-xs sm:text-sm text-gray-800 truncate">${esc(latestNews.title || '最新外語新聞')}</span>
+                </button>
+                <div class="flex items-center gap-2 shrink-0">
+                  <button type="button" onclick="homeNewsExpanded=true; renderLearnView();" class="text-[11px] font-black text-duo-blue hover:underline whitespace-nowrap">展開 ▾</button>
+                  <button type="button" onclick="openNewsArchive()" class="text-[11px] font-black text-duo-purple hover:underline whitespace-nowrap">全部 (${APP_DATA.news.length}) →</button>
+                </div>
+              </section>
+            `;
+          }
           return `
             <section class="mb-6 bg-white border-2 border-sky-200 rounded-3xl p-4 sm:p-5 shadow-xs">
               <div class="flex items-start justify-between gap-3">
-                <div class="min-w-0">
-                  <div class="flex items-center gap-2 flex-wrap mb-1">
-                    <span class="px-2.5 py-0.5 rounded-full bg-sky-100 text-duo-blue text-[11px] font-black">📰 本輪時事新聞</span>
-                    ${latestNews.date ? `<span class="text-[11px] font-bold text-gray-400">${esc(latestNews.date)}</span>` : ''}
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center justify-between gap-2 mb-1.5">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="px-2.5 py-0.5 rounded-full bg-sky-100 text-duo-blue text-[11px] font-black">📰 本輪時事新聞</span>
+                      ${latestNews.date ? `<span class="text-[11px] font-bold text-gray-400">${esc(latestNews.date)}</span>` : ''}
+                    </div>
+                    <button type="button" onclick="homeNewsExpanded=false; renderLearnView();" class="text-[11px] font-black text-gray-400 hover:text-gray-700 shrink-0">收合 ▴</button>
                   </div>
                   <h3 class="font-jp font-black text-base text-gray-900 leading-snug">${esc(latestNews.title || '最新外語新聞')}</h3>
                   ${latestNews.summaryTarget ? `<p class="font-jp text-xs sm:text-sm font-bold text-gray-700 mt-1.5 leading-relaxed">${esc(latestNews.summaryTarget)}</p>` : ''}
                   ${latestNews.summaryZh ? `<p class="text-xs font-bold text-gray-500 mt-1">${esc(latestNews.summaryZh)}</p>` : ''}
-                  <div class="flex items-center gap-2.5 flex-wrap mt-2">
+                  <div class="flex items-center gap-3 flex-wrap mt-2.5">
                     ${latestNews.keywords ? `<span class="text-[11px] font-extrabold text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-lg">🔑 ${esc(latestNews.keywords)}</span>` : ''}
                     ${newsUrl ? `<a href="${esc(newsUrl)}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-black text-duo-blue hover:underline">查看原文 ↗</a>` : ''}
-                    <button onclick="librarySubTab='news'; switchTab('library');" class="text-[11px] font-black text-duo-purple hover:underline">查看全部 (${APP_DATA.news.length}) →</button>
+                    <button type="button" onclick="openNewsArchive()" class="text-[11px] font-black text-duo-purple hover:underline">查看全部 (${APP_DATA.news.length}) →</button>
                   </div>
                 </div>
-                ${latestNews.summaryTarget ? `<button onclick="speakTarget('${escJsAttr(latestNews.summaryTarget)}', 0.95)" class="btn-3d shrink-0 w-10 h-10 rounded-xl bg-sky-50 border-2 border-b-4 border-sky-200 text-duo-blue flex items-center justify-center" title="聽新聞"><i data-lucide="volume-2" class="w-4 h-4"></i></button>` : ''}
+                ${latestNews.summaryTarget ? `<button type="button" onclick="speakTarget('${escJsAttr(latestNews.summaryTarget)}', 0.95)" class="btn-3d shrink-0 w-10 h-10 rounded-xl bg-sky-50 border-2 border-b-4 border-sky-200 text-duo-blue flex items-center justify-center" title="聽新聞"><i data-lucide="volume-2" class="w-4 h-4"></i></button>` : ''}
               </div>
             </section>
           `;
@@ -5234,20 +5375,30 @@
         <!-- Friendly "明天見！" prompt right below latest progress -->
         <div class="pt-4 pb-8 flex flex-col items-center">
           <div class="w-1 h-8 bg-gray-200 rounded-full mb-4"></div>
-          <div class="bg-white border-2 border-duo-border rounded-3xl px-6 py-4 flex items-center gap-3.5 shadow-xs">
-            <img src="${MASCOT_IMG}" alt="藍眼白貓老師" class="w-12 h-12 rounded-2xl object-cover border-2 border-duo-green shrink-0" />
-            <div class="text-left">
-              <p class="font-black text-base text-gray-800">明天見！✨</p>
-              <p class="text-xs font-bold text-gray-500 mt-0.5">想繼續刷題？也可以直接生成加碼關卡</p>
+          <div class="bg-white border-2 border-duo-border rounded-3xl p-5 w-full max-w-xl shadow-xs">
+            <div class="flex items-center gap-3.5 mb-4">
+              <img src="${MASCOT_IMG}" alt="藍眼白貓老師" class="w-12 h-12 rounded-2xl object-cover border-2 border-duo-green shrink-0" />
+              <div class="text-left">
+                <p class="font-black text-base text-gray-800">完成今天進度了！✨</p>
+                <p class="text-xs font-bold text-gray-500 mt-0.5">想繼續加碼練習？任選一種特殊訓練模式：</p>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button onclick="startQuiz('vocab_blitz', '⚡ 單字閃電戰', { count: 10 })" class="btn-3d px-4 py-3 rounded-2xl bg-duo-orange border-b-4 border-duo-orangeDark text-white font-black text-xs flex items-center justify-center gap-1.5 hover:brightness-105"><i data-lucide="zap" class="w-4 h-4"></i>單字閃電戰</button>
+              <button onclick="startQuiz('listening_only', '🎧 ${esc(lp.name)}情境聽力專練', { count: 6 })" class="btn-3d px-4 py-3 rounded-2xl bg-indigo-500 border-b-4 border-indigo-700 text-white font-black text-xs flex items-center justify-center gap-1.5 hover:brightness-105"><i data-lucide="headphones" class="w-4 h-4"></i>純聽力專練</button>
+              <button onclick="startQuiz('speaking_only', '🎙️ ${esc(lp.name)}口說跟讀專練', { count: 6 })" class="btn-3d px-4 py-3 rounded-2xl bg-duo-blue border-b-4 border-duo-blueDark text-white font-black text-xs flex items-center justify-center gap-1.5 hover:brightness-105"><i data-lucide="mic" class="w-4 h-4"></i>純語音跟讀</button>
+              <button onclick="startQuiz('news_reading', '📰 ${esc(lp.name)}新聞閱讀理解', { count: 8 })" class="btn-3d px-4 py-3 rounded-2xl bg-emerald-500 border-b-4 border-emerald-700 text-white font-black text-xs flex items-center justify-center gap-1.5 hover:brightness-105"><i data-lucide="newspaper" class="w-4 h-4"></i>新聞閱讀理解</button>
+              <button onclick="openCustomQuizModal()" class="btn-3d px-4 py-3 rounded-2xl bg-duo-purple border-b-4 border-duo-purpleDark text-white font-black text-xs flex items-center justify-center gap-1.5 hover:brightness-105"><i data-lucide="sparkles" class="w-4 h-4"></i>自訂多題型特訓</button>
+              <button onclick="startTimeAttack()" class="btn-3d px-4 py-3 rounded-2xl bg-gradient-to-r from-orange-500 to-rose-500 border-b-4 border-rose-700 text-white font-black text-xs flex items-center justify-center gap-1.5 hover:brightness-105">
+                <span>⏱️ 60 秒生存戰</span>
+                ${state.timeAttackBest && state.timeAttackBest[state.targetLang] ? `<span class="px-1.5 py-0.5 rounded-full bg-black/20 text-[10px]">${state.timeAttackBest[state.targetLang]}分</span>` : ''}
+              </button>
             </div>
           </div>
-          <button onclick="launchInstantNextRound()" class="btn-3d mt-4 px-6 py-3 rounded-2xl bg-duo-purple border-b-4 border-duo-purpleDark text-white font-black text-sm hover:brightness-105 flex items-center gap-2">
-            <i data-lucide="sparkles" class="w-4 h-4"></i>
-            <span>立即生成下一關（10 題特訓）</span>
-          </button>
         </div>
       </section>`;
       document.getElementById('main-content').innerHTML = html;
+      lucide.createIcons();
     }
 
     function launchNode(nodeId) {
@@ -5274,10 +5425,10 @@
       document.getElementById('main-content').innerHTML = `
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <div>
-            <h2 class="text-2xl font-black text-gray-800">${lp.flag} ${lp.name}弱項雷達與 SRS 追蹤（${items.length} 項）</h2>
+            <h2 class="text-2xl font-black text-gray-800">${lp.flag} 弱項雷達</h2>
             <p class="text-xs sm:text-sm font-bold text-gray-500 mt-1">答對 +2｜答錯 -1｜滿 10 分畢業</p>
           </div>
-          <button onclick="startQuiz('red_drill', '🔴 紅燈弱項特訓', { count: 10 })" class="btn-3d px-5 py-3 rounded-2xl bg-duo-red border-b-4 border-duo-redDark text-white font-black text-sm flex items-center justify-center gap-2 shrink-0"><i data-lucide="flame" class="w-4 h-4"></i>立即特訓紅燈 (${counts.red})</button>
+          <button onclick="startQuiz('red_drill', '🔴 紅燈弱項特訓', { count: 10 })" class="btn-3d px-5 py-3 rounded-2xl bg-duo-red border-b-4 border-duo-redDark text-white font-black text-sm flex items-center justify-center gap-2 shrink-0"><i data-lucide="flame" class="w-4 h-4"></i>立即特訓</button>
         </div>
         <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 mb-4">
           ${[
@@ -5611,9 +5762,24 @@
       });
     }
 
+    function openNewsArchive() {
+      stopCommuteAudioLoop();
+      librarySubTab = 'news';
+      librarySearch = '';
+      currentTab = 'library';
+      renderCurrentView();
+      if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+
     function renderLibraryView() {
       const lp = getLangProfile();
       const q = librarySearch.toLowerCase().trim();
+      const newsCount = (APP_DATA.news || []).length;
+      if (!['vocab', 'grammar', 'katakana', 'news'].includes(librarySubTab)) {
+        librarySubTab = 'vocab';
+      }
       const currentFavCount = (state.favorites || []).filter(k => k.startsWith(`${state.targetLang}::${librarySubTab}::`)).length;
       const playingKey = audioLoopState.active && audioLoopState.list[audioLoopState.index] ? audioLoopState.list[audioLoopState.index].keyText : null;
 
@@ -5744,8 +5910,13 @@
           <h2 class="text-2xl font-black text-gray-800">${lp.flag} ${lp.name}字典</h2>
           <div class="relative w-full sm:w-64"><i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i><input type="text" value="${esc(librarySearch)}" oninput="librarySearch=this.value; renderLibraryView();" placeholder="搜尋單字、語法、${esc(lp.specialLabel)}或新聞..." class="w-full pl-10 pr-4 py-2.5 rounded-2xl border-2 border-duo-border bg-white text-sm font-bold focus:outline-none focus:border-duo-blue" /></div>
         </div>
-        <div class="flex gap-2 mb-3 overflow-x-auto pb-1">
-          ${[{ k: 'vocab', label: `單字庫 (${APP_DATA.vocab.length})` }, { k: 'grammar', label: `語法筆記 (${APP_DATA.grammar.length})` }, { k: 'katakana', label: `${APP_DATA.specialTabName || lp.specialLabel} (${APP_DATA.katakana.length})` }, { k: 'news', label: `📰 新聞與重點 (${(APP_DATA.news || []).length})` }].map(t => `<button onclick="stopCommuteAudioLoop(); librarySubTab='${t.k}'; libraryFavOnly=false; renderLibraryView();" class="btn-3d px-4 py-2 rounded-2xl border-2 border-b-4 text-sm font-black shrink-0 ${librarySubTab === t.k ? 'bg-duo-blue border-duo-blueDark text-white' : 'bg-white border-duo-border text-gray-600'}">${t.label}</button>`).join('')}
+        <div class="flex flex-wrap gap-2 mb-3">
+          ${[
+            { k: 'vocab', label: `單字庫 (${APP_DATA.vocab.length})` },
+            { k: 'grammar', label: `語法筆記 (${APP_DATA.grammar.length})` },
+            { k: 'katakana', label: `${APP_DATA.specialTabName || lp.specialLabel} (${APP_DATA.katakana.length})` },
+            { k: 'news', label: `📰 新聞 (${newsCount})` }
+          ].map(t => `<button onclick="stopCommuteAudioLoop(); librarySubTab='${t.k}'; libraryFavOnly=false; renderLibraryView();" class="btn-3d px-3.5 sm:px-4 py-2 rounded-2xl border-2 border-b-4 text-xs sm:text-sm font-black shrink-0 ${librarySubTab === t.k ? 'bg-duo-blue border-duo-blueDark text-white' : 'bg-white border-duo-border text-gray-600'}">${t.label}</button>`).join('')}
         </div>
         <div class="flex items-center gap-2 mb-4 flex-wrap">
           ${showStudyTools ? `
@@ -5753,7 +5924,7 @@
             <button onclick="toggleCommuteAudioLoop()" class="btn-3d px-3.5 py-1.5 rounded-xl border-2 border-b-4 font-black text-xs flex items-center gap-1.5 ${audioLoopState.active ? 'bg-duo-red border-duo-redDark text-white' : 'bg-white border-duo-border text-gray-700'}">${audioLoopState.active ? '⏹ 停止連播' : '🎧 連播磨耳朵'}</button>
             <button onclick="libraryFavOnly=!libraryFavOnly; stopCommuteAudioLoop(); renderLibraryView();" class="btn-3d px-3.5 py-1.5 rounded-xl border-2 border-b-4 font-black text-xs flex items-center gap-1 ${libraryFavOnly ? 'bg-amber-100 border-amber-400 text-amber-800' : 'bg-white border-duo-border text-gray-600'}">⭐ 收藏 (${currentFavCount})</button>
           ` : ''}
-          <button onclick="toggleHideReading()" class="btn-3d px-3.5 py-1.5 rounded-xl border-2 border-b-4 font-black text-xs ${state.hideReading ? 'bg-sky-50 border-duo-blue text-duo-blue' : 'bg-white border-duo-border text-gray-600'}">${state.hideReading ? '讀音：隱藏' : '讀音：顯示'}</button>
+          ${librarySubTab !== 'news' ? `<button onclick="toggleHideReading()" class="btn-3d px-3.5 py-1.5 rounded-xl border-2 border-b-4 font-black text-xs ${state.hideReading ? 'bg-sky-50 border-duo-blue text-duo-blue' : 'bg-white border-duo-border text-gray-600'}">${state.hideReading ? '讀音：隱藏' : '讀音：顯示'}</button>` : ''}
         </div>
         ${loopBarHtml}
         ${contentHtml}
@@ -5993,6 +6164,7 @@
               { k: 'mcq', l: `選擇題（單字・語法・${lp.specialLabel}）` },
               { k: 'listening', l: `🎧 情境聽力題（正常／慢速${lp.name}）` },
               { k: 'speaking', l: `🎙️ 語音跟讀題（${lp.name}麥克風／自檢）` },
+              { k: 'news', l: `📰 新聞閱讀理解（取自時事新聞庫）` },
               { k: 'fill', l: `✍️ 填空挑戰（${lp.code === 'ja' ? '假名・漢字・拼音' : '語境拼寫・變位・文法'}）` },
               { k: 'arrange', l: `🧩 語塊造句（${lp.name}拼句重組）` },
               { k: 'match', l: `🎯 對對碰（核心詞彙關聯配對）` }
@@ -6202,7 +6374,7 @@
     }
 
     document.querySelectorAll('.nav-btn').forEach(btn => {
-      btn.addEventListener('click', () => { stopCommuteAudioLoop(); currentTab = btn.dataset.tab; playSfx('tap'); renderCurrentView(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+      btn.addEventListener('click', () => { stopCommuteAudioLoop(); if (btn.dataset.tab === 'library') { librarySubTab = 'vocab'; librarySearch = ''; } currentTab = btn.dataset.tab; playSfx('tap'); renderCurrentView(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
     });
 
     document.addEventListener('keydown', (e) => {
