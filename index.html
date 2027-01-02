@@ -895,7 +895,7 @@
 6. 「教學規範與計分」（A～C 欄：規範項目｜設定標準｜詳細規則與說明）：
    完整記載：
    - SRS 計分標準（滿分 10 分畢業；初始 3 分、答對 +2、答錯 -1；0–3 紅燈高頻必考、4–6 黃燈中頻複習、7–9 綠燈低頻抽考、10 分已掌握）
-   - 每日 ${dailyCount} 題出題配比（新進度 ${newCount} 題 ＋ 弱項重考 ${weakCount} 題，含選擇／聽力／跟讀／填空／造句／對對碰，答錯自動進入結尾「錯題再戰」）
+   - 每日 ${dailyCount} 題出題配比（新進度 ${newCount} 題 ＋ 弱項重考 ${weakCount} 題，含選擇／聽力／跟讀／填空／造句，答錯自動進入結尾「錯題再戰」）
    - 主題週期總複習（5+1 制：每 5 天圍繞同一個具體多元主題，第 6 天該主題 ${dailyCount} 題總複習，每輪不重複）
    - 待作答暫緩更新原則（前次未作答前不開新進度；App 完課寫回即自動解鎖）
    - App 連動與防破題欄位規範（前段欄位維持純淨出題格式，所有長註解與老師評語一律集中於最右側「補充註解」欄）
@@ -919,7 +919,7 @@
    - 口語縮寫與略縮語是實戰重點！若例句使用口語縮寫，B 欄請以「/」同時並列全稱與縮寫（例如韓文「아이스 아메리카노 / 아아」、英文「going to / gonna」、日文「〜ておく / 〜とく」），App 會自動精準挖空例句，且作答輸入全稱或縮寫皆判對。
    - 一般單字例句務必包含 B 欄該詞（允許自然詞形變化），語法例句務必包含該句型的核心語尾或關鍵結構詞。
 5. **跨主題單字不重複＋專項欄純淨化**：
-   - T01～T10 各主題之間避免重複收錄相同單字，確保對對碰與選擇題干擾項不重疊。
+   - T01～T10 各主題之間避免重複收錄相同單字，確保選擇題干擾項不重疊。
    - 「${tab4Name}」若為韓文發音規則，E 欄「羅馬拼音」只寫純羅馬拼音（不放「5 core rules」等總結文字），G 欄放純韓文範例詞供語音朗讀；若為英／歐語，C 欄純中文、D 欄純外語表達、G 欄維持「原文（中文翻譯）」。
    - 「每日測驗紀錄」表頭首欄固定為「日期」，資料列日期統一採「YYYY-MM-DD」格式，絕不混入統計數字列。
 
@@ -2454,7 +2454,7 @@
     const KO_PARTICLES_RE = /(에서|으로|부터|까지|처럼|보다|하고|이나|라도|은|는|이|가|을|를|의|에|로|와|과|도|만)$/;
 
     const ZH_PROMPT_MARKER_RE = /(片假名|平假名|羅馬拼音|是什麼意思|的意思|表達「|對應的|選出|哪一個|這篇文章|下列|填入|正確的|的日語|的韓語|的英語|的說法|怎麼說|範例單字|結構提示)/;
-    const META_SUBPROMPT_RE = /^(?:假名讀音|讀音|發音|音標|拼音|羅馬拼音|韓文拼音|中文|行別|分類|提示|熟練度|結構提示|根據語氣|實戰片語|詞性|主題)\s*[:： ]?/;
+    const META_SUBPROMPT_RE = /^(?:假名讀音|讀音|發音|音標|拼音|羅馬拼音|韓文拼音|中文|行別|分類|提示|熟練度|結構提示|結構|根據語氣|實戰片語|詞性|主題|名詞|動詞|形容詞|い形容詞|な形容詞|副詞|接續詞|助詞|感嘆詞|慣用語|片語|句型)\s*[:：・／\/ ]?/;
     const JA_PARTICLE_NO_MERGE = new Set(['の','が','を','は','に','で','と','も','や','へ','か','ね','よ','わ','だ','な','から','まで','だけ','しか','より','など','って','とは','には','では','への','です','ます','でした','ました']);
 
     function renderInteractiveTargetText(rawText, q, opts) {
@@ -2876,6 +2876,84 @@
         subPrompt: v.kana && v.kana !== v.jp ? `${lp.readingLabel}：${v.kana}${v.pos ? '｜' + v.pos : ''}` : v.pos,
         audioText: v.jp.split('/')[0].trim(), options: shuffle([v.zh, ...distractors]),
         answer: v.zh, explain: `例句：${v.example}${v.note ? '｜註解：' + v.note : ''}`
+      };
+    }
+
+    function makeVocabReverseMcq(v) {
+      if (!v || !v.jp || !v.zh) return null;
+      const lp = getLangProfile();
+      const ans = String(v.jp).trim();
+      const cleanZh = cleanGlossOption(v.zh, v.jp) || String(v.zh).trim();
+      if (!ans || !cleanZh) return null;
+      const distractors = pickUniqueDistractors(
+        ans,
+        (APP_DATA.vocab || []).filter(x => x && x.jp && x.jp !== v.jp && normalizeAns(x.zh) !== normalizeAns(v.zh)).map(x => String(x.jp).trim()),
+        3
+      );
+      if (distractors.length < 3) return null;
+      return {
+        id: 'vr_' + Math.random().toString(36).slice(2, 7),
+        type: 'mcq',
+        badge: `🔄 ${lp.shortName}中翻外`,
+        prompt: `「${cleanZh}」用${lp.name}怎麼說？`,
+        romaji: '',
+        romajiSource: '',
+        subPrompt: v.pos ? `詞性：${v.pos}` : '',
+        audioText: '',
+        options: shuffle([ans, ...distractors]),
+        answer: ans,
+        explain: `${v.jp}${v.kana && v.kana !== v.jp ? '（' + v.kana + '）' : ''}＝${v.zh}${v.example ? '｜例句：' + v.example : ''}`
+      };
+    }
+
+    function makeVocabPairs(sourceList) {
+      const lp = getLangProfile();
+      const pool = shuffle([...(sourceList && sourceList.length >= 4 ? sourceList : (APP_DATA.vocab || []))]);
+      const picked = [];
+      const seenT = new Set();
+      const seenZ = new Set();
+      for (const v of pool) {
+        if (!v || !v.jp || !v.zh) continue;
+        const t = String(v.jp).trim();
+        const z = (cleanGlossOption(v.zh, v.jp) || String(v.zh).trim()).slice(0, 28);
+        const tk = t.toLowerCase(), zk = z.toLowerCase();
+        if (!t || !z || seenT.has(tk) || seenZ.has(zk)) continue;
+        seenT.add(tk); seenZ.add(zk);
+        picked.push({ id: 'p' + picked.length, target: t, audio: t.split('/')[0].trim(), zh: z });
+        if (picked.length >= 5) break;
+      }
+      if (picked.length < 4) return null;
+      return {
+        id: 'vp_' + Math.random().toString(36).slice(2, 7),
+        type: 'pairs',
+        badge: `🃏 ${lp.shortName}配對消消樂`,
+        pairs: picked,
+        explain: picked.map(x => `${x.target}＝${x.zh}`).join('｜')
+      };
+    }
+
+    function makeListeningArrange(item) {
+      if (!item || !item.example) return null;
+      const lp = getLangProfile();
+      const exParts = splitExampleParts(item.example);
+      const targetSent = String(exParts.target || '').trim();
+      if (!targetSent) return null;
+      if ((lp.code === 'ko' || lp.code === 'en') && /[\u4E00-\u9FFF]/.test(targetSent)) return null;
+      const tiles = splitTargetTiles(targetSent);
+      if (tiles.length < 3 || tiles.length > 9) return null;
+      const distPool = shuffle([
+        ...(APP_DATA.vocab || []).map(v => String(v.jp || '').split('/')[0].replace(/（.*?）|\(.*?\)/g, '').trim()),
+        ...(APP_DATA.grammar || []).map(g => cleanGrammarDistractorChunk(g.pattern, lp.code))
+      ]).filter(x => x && x.length >= 2 && !targetSent.toLowerCase().includes(x.toLowerCase()));
+      return {
+        id: 'la_' + Math.random().toString(36).slice(2, 7),
+        type: 'listen_arrange',
+        badge: `🎧 ${lp.shortName}聽音拼句`,
+        audioText: targetSent,
+        zh: exParts.zh || item.meaning || item.zh || '',
+        tiles,
+        distractors: distPool.slice(0, 1),
+        explain: `完整句：${targetSent}${exParts.zh ? '（' + exParts.zh + '）' : ''}`
       };
     }
 
@@ -3431,12 +3509,18 @@
       'ma','mi','mu','me','mo','ra','ri','ru','re','ro','wa','wo','n'
     ];
 
+    const FALLBACK_KANA_SYMBOL_MCQ = ['(長音)（ー）', '(停頓)（っ）', '(撥音)（ん）', '(濁音)（゛）', '(半濁音)（゜）'];
+    const FALLBACK_KANA_SYMBOL_ROM = ['(長音)', '(停頓)', '(撥音)', '(濁音)', '(半濁音)'];
+
     function classifyKatakanaRow(item) {
       const kata = String(item && item.kata || '').trim();
       const rom = String(item && item.romaji || '').trim();
       const hira = String(item && item.hira || '').trim();
       if (/\bvs\.?\b|[\/／]/i.test(kata) || /\bvs\.?\b|[\/／]/i.test(rom) || /[\/／]/.test(hira)) {
         return 'pair';
+      }
+      if (/^[\u30A0-\u30FFー]{1,2}$/.test(kata) && /[\u4E00-\u9FFF()（）]/.test(rom)) {
+        return 'symbol';
       }
       if (/^[\u30A0-\u30FF]{1,2}$/.test(kata) && /^[a-z]{1,4}$/i.test(rom) && /^[\u3040-\u309F]{1,2}$/.test(hira)) {
         return 'char';
@@ -3472,6 +3556,8 @@
           .map(x => `${x.romaji}（${x.hira}）`);
         if (kType === 'char' && sameTypePool.length < 3) {
           sameTypePool.push(...FALLBACK_SINGLE_KANA_MCQ);
+        } else if (kType === 'symbol' && sameTypePool.length < 3) {
+          sameTypePool.push(...FALLBACK_KANA_SYMBOL_MCQ);
         }
         const fallbackPool = sameTypePool.length >= 3
           ? sameTypePool
@@ -3481,7 +3567,9 @@
           ? `片假名外來語「${k.kata}」對應的讀音是？`
           : (kType === 'pair'
               ? `易混淆片假名「${k.kata}」對應的讀音是？`
-              : `片假名「${k.kata}」對應的羅馬拼音與平假名是？`);
+              : (kType === 'symbol'
+                  ? `片假名符號「${k.kata}」代表的功能與對應假名是？`
+                  : `片假名「${k.kata}」對應的羅馬拼音與平假名是？`));
         return {
           id: 'km_' + Math.random().toString(36).slice(2, 7), type: 'mcq', badge: '片假名辨識',
           prompt: promptText, subPrompt: `行別：${k.row}`,
@@ -3607,7 +3695,9 @@
           ? `片假名外來語「 ${k.kata} 」的羅馬拼音或平假名是 ____`
           : (kType === 'pair'
               ? `易混淆片假名「 ${k.kata} 」的羅馬拼音或平假名是 ____`
-              : `片假名「 ${k.kata} 」的羅馬拼音或平假名是 ____`);
+              : (kType === 'symbol'
+                  ? `片假名符號「 ${k.kata} 」代表的功能是 ____`
+                  : `片假名「 ${k.kata} 」的羅馬拼音或平假名是 ____`));
         return {
           id: 'kf_' + Math.random().toString(36).slice(2, 7), type: 'fill',
           specialSubType: kType,
@@ -4169,9 +4259,11 @@
           shuffle(topicVocab).slice(0, 4).forEach((v, i) => {
             if (i === 0) dedupPush(makeVocabListening(v));
             else if (i === 1) dedupPush(makeVocabSpeaking(v));
-            else if (i === 2) dedupPush(makeVocabMatch(v) || makeVocabMcq(v));
+            else if (i === 2) dedupPush(makeVocabReverseMcq(v) || makeVocabMcq(v));
             else dedupPush(makeVocabFill(v) || makeVocabMcq(v));
           });
+          const reviewPairs = makeVocabPairs(topicVocab);
+          if (reviewPairs) dedupPush(reviewPairs);
           shuffle(topicGrammar).slice(0, 3).forEach((g, i) => {
             if (i === 0) dedupPush(makeGrammarArrange(g) || makeGrammarMcq(g));
             else if (i === 1) dedupPush(makeGrammarFill(g) || makeGrammarMcq(g));
@@ -4191,9 +4283,11 @@
             if (idx === 0) dedupPush(makeVocabMcq(v));
             else if (idx === 1) dedupPush(makeVocabListening(v));
             else if (idx === 2) dedupPush(makeVocabSpeaking(v));
-            else if (idx === 3) dedupPush(makeVocabFill(v) || makeVocabMcq(v));
-            else if (idx === 4) dedupPush(makeVocabMatch(v) || makeVocabListening(v));
+            else if (idx === 3) dedupPush(makeVocabReverseMcq(v) || makeVocabMcq(v));
+            else if (idx === 4) dedupPush(makeListeningArrange(v) || makeVocabFill(v) || makeVocabListening(v));
           });
+          const dayPairs = makeVocabPairs(dateVocab.length >= 4 ? dateVocab : APP_DATA.vocab.filter(v => unitDateSet.has(v.date)));
+          if (dayPairs) dedupPush(dayPairs);
           shuffle(dateSpecial).slice(0, 2).forEach((k, idx) => {
             dedupPush(idx === 0 ? makeSpecialMcq(k) : makeSpecialFill(k));
           });
@@ -4293,8 +4387,10 @@
         const restV = shuffle(allV.filter(v => !favSet.has(v.jp)));
         const picked = [...favV, ...restV].slice(0, count);
         picked.forEach((v, i) => {
-          if (i % 3 === 0) pool.push(makeVocabMcq(v));
-          else if (i % 3 === 1) pool.push(makeVocabListening(v));
+          if (i === picked.length - 1 && picked.length >= 5) pool.push(makeVocabPairs(picked) || makeVocabReverseMcq(v));
+          else if (i % 4 === 0) pool.push(makeVocabMcq(v));
+          else if (i % 4 === 1) pool.push(makeVocabReverseMcq(v) || makeVocabMcq(v));
+          else if (i % 4 === 2) pool.push(makeVocabListening(v));
           else pool.push(makeVocabFill(v) || makeVocabMcq(v));
         });
         return shuffle(pool.filter(Boolean));
@@ -4315,8 +4411,10 @@
         return shuffle(fallback).slice(0, count);
       }
       if (mode === 'listening_only') {
+        const listenArr = shuffle([...(APP_DATA.grammar || []), ...(APP_DATA.vocab || [])]).map(makeListeningArrange).filter(Boolean).slice(0, Math.min(4, Math.floor(count / 2)));
         [
           ...curatedAll.filter(q => q.type === 'listening'),
+          ...listenArr,
           ...shuffle(APP_DATA.vocab).slice(0, count).map(makeVocabListening)
         ].filter(Boolean).forEach(dedupPush);
         return shuffle(pool).slice(0, count);
@@ -4329,8 +4427,9 @@
         return shuffle(pool).slice(0, count);
       }
       if (mode === 'custom') {
-        const types = config.types || ['mcq', 'match', 'speaking', 'fill', 'listening', 'arrange'];
+        const types = config.types || ['mcq', 'reverse_mcq', 'pairs', 'listen_arrange', 'speaking', 'fill', 'listening', 'arrange'];
         if (types.includes('listening')) pool.push(...curatedAll.filter(q => q.type === 'listening'), ...shuffle(APP_DATA.vocab).slice(0, 4).map(makeVocabListening));
+        if (types.includes('listen_arrange')) pool.push(...shuffle([...(APP_DATA.grammar || []), ...(APP_DATA.vocab || [])]).map(makeListeningArrange).filter(Boolean).slice(0, 4));
         if (types.includes('speaking')) pool.push(...curatedAll.filter(q => q.type === 'speaking'), ...shuffle(APP_DATA.vocab).slice(0, 4).map(makeVocabSpeaking));
         if (types.includes('fill')) {
           const dynGramFill = shuffle(APP_DATA.grammar).map(makeGrammarFill).filter(Boolean).slice(0, 3);
@@ -4342,9 +4441,16 @@
           const dynArr = shuffle(APP_DATA.grammar).map(makeGrammarArrange).filter(Boolean).slice(0, 4);
           pool.push(...dynArr, ...curatedAll.filter(q => q.type === 'arrange'));
         }
-        if (types.includes('mcq')) pool.push(...shuffle(APP_DATA.vocab).slice(0, 5).map(makeVocabMcq), ...shuffle(APP_DATA.grammar).slice(0, 4).map(makeGrammarMcq));
-        if (types.includes('match')) pool.push(...shuffle(APP_DATA.vocab).map(makeVocabMatch).filter(Boolean).slice(0, Math.max(5, count)));
-        return shuffle(pool).slice(0, count);
+        if (types.includes('mcq')) pool.push(...shuffle(APP_DATA.vocab).slice(0, 4).map(makeVocabMcq), ...shuffle(APP_DATA.grammar).slice(0, 4).map(makeGrammarMcq));
+        if (types.includes('reverse_mcq')) pool.push(...shuffle(APP_DATA.vocab).map(makeVocabReverseMcq).filter(Boolean).slice(0, 4));
+        if (types.includes('pairs')) {
+          const pairBoardCount = types.length === 1 ? Math.min(5, Math.max(2, Math.floor(count / 2))) : 2;
+          for (let pIdx = 0; pIdx < pairBoardCount; pIdx++) {
+            const pb = makeVocabPairs(APP_DATA.vocab);
+            if (pb) pool.push(pb);
+          }
+        }
+        return shuffle(pool.filter(Boolean)).slice(0, count);
       }
       return shuffle(curatedAll).slice(0, count);
     }
@@ -4361,7 +4467,7 @@
       const lp = getLangProfile();
       startQuiz('custom', `⚡ ${lp.name}加碼特訓 #${bonusRoundCount}`, {
         count: 10,
-        types: ['mcq', 'match', 'speaking', 'fill', 'listening', 'arrange']
+        types: ['mcq', 'reverse_mcq', 'pairs', 'listen_arrange', 'speaking', 'fill', 'listening', 'arrange']
       });
     }
 
@@ -4397,9 +4503,18 @@
       quiz.checked = false; quiz.isCorrect = false; quiz.selectedOption = null;
       quiz.fillValue = ''; quiz.speakingHeard = ''; quiz.speakingFallback = false;
       quiz.speakingPassed = false; quiz.showTranscript = false;
-      if (q.type === 'arrange') {
+      if (q.type === 'arrange' || q.type === 'listen_arrange') {
         quiz.availableTiles = shuffle([...q.tiles, ...(q.distractors || [])].map((text, idx) => ({ id: 't' + idx, text })));
         quiz.arrangedTiles = [];
+      }
+      if (q.type === 'pairs') {
+        quiz.pairsLeft = shuffle((q.pairs || []).map(p => ({ id: p.id, text: p.target, audio: p.audio })));
+        quiz.pairsRight = shuffle((q.pairs || []).map(p => ({ id: p.id, text: p.zh })));
+        quiz.pairsMatched = [];
+        quiz.pairsSelectedLeft = null;
+        quiz.pairsSelectedRight = null;
+        quiz.pairsWrongFlash = null;
+        quiz.pairsMistakes = 0;
       }
     }
 
@@ -4451,6 +4566,8 @@
         fill: { label: '✍️ 填空挑戰', color: 'bg-amber-100 text-amber-800' },
         arrange: { label: '🧩 語塊造句', color: 'bg-purple-100 text-purple-700' },
         listening: { label: `🎧 ${lp.shortName}情境聽力`, color: 'bg-indigo-100 text-indigo-700' },
+        listen_arrange: { label: q.badge || `🎧 ${lp.shortName}聽音拼句`, color: 'bg-indigo-100 text-indigo-700' },
+        pairs: { label: q.badge || `🃏 ${lp.shortName}配對消消樂`, color: 'bg-pink-100 text-pink-700' },
         match: { label: '🎯 對對碰', color: 'bg-pink-100 text-pink-700' }
       }[q.type];
 
@@ -4484,8 +4601,14 @@
                   ${(() => { const ri = getQuestionRomajiInfo(q); if (state.hideReading && !quiz.checked) return ''; if (ri.text) return `<p id="quiz-prompt-romaji" class="text-xs sm:text-[13px] font-extrabold text-duo-blue tracking-wide mt-1.5 leading-relaxed">${renderRomajiHtml(ri.text)}</p>`; if (ri.pending) return `<p id="quiz-prompt-romaji" class="text-[11px] font-bold text-gray-400 tracking-wide mt-1.5">讀音轉換中…</p>`; return ''; })()}
                   ${(() => {
                     if (!q.subPrompt) return '';
-                    const subRes = renderInteractiveTargetText(q.subPrompt, q);
-                    return `<p class="text-xs sm:text-[13px] font-bold text-gray-600 mt-2 leading-relaxed font-jp">${subRes.html}</p>${subRes.count > 0 ? '<p class="text-[11px] font-bold text-gray-400 mt-1.5">💡 點擊虛線詞彙可查看中文意思</p>' : ''}`;
+                    if (!q.subPromptPeek) {
+                      return `<p class="text-xs sm:text-[13px] font-bold text-gray-600 mt-2 leading-relaxed font-jp">${esc(q.subPrompt)}</p>`;
+                    }
+                    const prefixMatch = String(q.subPrompt).match(/^(原文摘錄：|報導原文：)/);
+                    const prefixHtml = prefixMatch ? esc(prefixMatch[1]) : '';
+                    const bodyText = prefixMatch ? String(q.subPrompt).slice(prefixMatch[1].length) : q.subPrompt;
+                    const subRes = renderInteractiveTargetText(bodyText, q);
+                    return `<p class="text-xs sm:text-[13px] font-bold text-gray-600 mt-2 leading-relaxed font-jp">${prefixHtml}${subRes.html}</p>${subRes.count > 0 ? '<p class="text-[11px] font-bold text-gray-400 mt-1.5">💡 點擊虛線詞彙可查看中文意思</p>' : ''}`;
                   })()}
                 </div>
                 ${q.audioText ? `<button onclick="speakTarget('${escJsAttr(q.audioText)}', 1.0)" class="btn-3d shrink-0 w-11 h-11 rounded-2xl bg-duo-blue border-b-4 border-duo-blueDark text-white flex items-center justify-center hover:brightness-105"><i data-lucide="volume-2" class="w-5 h-5"></i></button>` : ''}
@@ -4700,6 +4823,70 @@
         `;
       }
 
+      if (q.type === 'listen_arrange') {
+        html += `
+          <h2 class="text-lg sm:text-xl font-black text-gray-800 mb-3">聽音拼出完整${esc(lp.name)}句子</h2>
+          <div class="bg-indigo-50/70 border-2 border-indigo-200 rounded-3xl p-4 mb-4 flex flex-wrap items-center justify-center gap-3">
+            <button onclick="playListeningAudio(1.0)" class="btn-3d flex items-center gap-2.5 px-5 py-3 rounded-2xl bg-duo-blue border-b-4 border-duo-blueDark text-white font-black text-sm hover:brightness-105">
+              <i data-lucide="volume-2" class="w-5 h-5"></i><span>播放語音</span>
+            </button>
+            <button onclick="playListeningAudio(0.68)" class="btn-3d flex items-center gap-1.5 px-4 py-3 rounded-2xl bg-white border-2 border-b-4 border-indigo-200 text-indigo-700 font-black text-sm hover:bg-indigo-50">
+              <span>🐢</span><span>慢速播放</span>
+            </button>
+            <div id="listening-wave" class="hidden items-center gap-1 h-7 px-2">
+              <span class="wave-bar w-1.5 bg-duo-blue rounded-full"></span><span class="wave-bar w-1.5 bg-duo-blue rounded-full"></span><span class="wave-bar w-1.5 bg-duo-blue rounded-full"></span><span class="wave-bar w-1.5 bg-duo-blue rounded-full"></span>
+            </div>
+          </div>
+          ${q.zh ? `<details class="mb-4 text-center"><summary class="text-xs font-extrabold text-gray-400 hover:text-duo-blue cursor-pointer select-none">💡 聽不太出來？偷看中文意思</summary><p class="text-xs sm:text-sm font-bold text-gray-600 mt-1.5">${esc(q.zh)}</p></details>` : ''}
+          <div class="min-h-[76px] p-3.5 rounded-2xl border-2 border-dashed border-gray-300 bg-gray-50/70 flex flex-wrap gap-2 items-center mb-5">
+            ${quiz.arrangedTiles.length === 0 ? '<span class="text-sm font-bold text-gray-400">依聽到的順序點選下方語塊...</span>' : quiz.arrangedTiles.map((t, i) => `<button ${quiz.checked ? 'disabled' : ''} onclick="removeTile(${i})" class="btn-3d px-4 py-2 rounded-xl bg-white border-2 border-b-4 border-duo-blue text-gray-800 font-jp font-black text-base hover:bg-sky-50">${esc(t.text)}</button>`).join('')}
+          </div>
+          <div class="flex flex-wrap gap-2.5 justify-center">
+            ${quiz.availableTiles.map((t, i) => {
+              const used = quiz.arrangedTiles.some(x => x.id === t.id);
+              return `<button ${quiz.checked || used ? 'disabled' : ''} onclick="pickTile(${i})" class="btn-3d px-4 py-2.5 rounded-xl border-2 border-b-4 font-jp font-black text-base transition ${used ? 'bg-gray-200 border-gray-200 text-transparent select-none' : 'bg-white border-duo-border text-gray-800 hover:bg-gray-50'}">${esc(t.text)}</button>`;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      if (q.type === 'pairs') {
+        const matchedSet = new Set(quiz.pairsMatched || []);
+        const totalP = (q.pairs || []).length;
+        html += `
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <h2 class="text-lg sm:text-xl font-black text-gray-800">點選左右配對消除</h2>
+            <span class="px-2.5 py-1 rounded-full bg-pink-50 border border-pink-200 text-pink-700 text-xs font-black">已完成 ${matchedSet.size} / ${totalP}${quiz.pairsMistakes > 0 ? '・失誤 ' + quiz.pairsMistakes : ''}</span>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="space-y-2.5">
+              ${(quiz.pairsLeft || []).map(item => {
+                const isMatched = matchedSet.has(item.id);
+                const isSel = quiz.pairsSelectedLeft === item.id;
+                const isWrong = quiz.pairsWrongFlash && quiz.pairsWrongFlash.leftId === item.id;
+                let cls = 'bg-white border-duo-border text-gray-800 hover:bg-gray-50';
+                if (isMatched) cls = 'bg-emerald-50/70 border-emerald-200 text-emerald-500 opacity-45';
+                else if (isWrong) cls = 'bg-red-50 border-duo-red text-duo-red anim-answer-shake';
+                else if (isSel) cls = 'bg-sky-50 border-duo-blue text-sky-800 ring-2 ring-sky-200';
+                return `<button ${quiz.checked || isMatched ? 'disabled' : ''} onclick="selectPairTile('left','${escJsAttr(item.id)}')" class="btn-3d w-full min-h-[58px] px-3 py-3 rounded-2xl border-2 border-b-4 font-jp font-black text-sm sm:text-base text-center leading-snug transition ${cls}">${esc(item.text)}</button>`;
+              }).join('')}
+            </div>
+            <div class="space-y-2.5">
+              ${(quiz.pairsRight || []).map(item => {
+                const isMatched = matchedSet.has(item.id);
+                const isSel = quiz.pairsSelectedRight === item.id;
+                const isWrong = quiz.pairsWrongFlash && quiz.pairsWrongFlash.rightId === item.id;
+                let cls = 'bg-white border-duo-border text-gray-800 hover:bg-gray-50';
+                if (isMatched) cls = 'bg-emerald-50/70 border-emerald-200 text-emerald-500 opacity-45';
+                else if (isWrong) cls = 'bg-red-50 border-duo-red text-duo-red anim-answer-shake';
+                else if (isSel) cls = 'bg-sky-50 border-duo-blue text-sky-800 ring-2 ring-sky-200';
+                return `<button ${quiz.checked || isMatched ? 'disabled' : ''} onclick="selectPairTile('right','${escJsAttr(item.id)}')" class="btn-3d w-full min-h-[58px] px-3 py-3 rounded-2xl border-2 border-b-4 font-bold text-xs sm:text-sm text-center leading-snug transition ${cls}">${esc(item.text)}</button>`;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }
+
       const qCardEl = document.getElementById('quiz-card');
       qCardEl.innerHTML = html;
       const qKey = `${quiz.index}|${quiz.inRetryRound ? 1 : 0}|${q.id || ''}`;
@@ -4724,7 +4911,8 @@
         let canCheck = false;
         if (q.type === 'mcq' || q.type === 'listening' || q.type === 'match') canCheck = Boolean(quiz.selectedOption);
         else if (q.type === 'fill') canCheck = quiz.fillValue.trim().length > 0;
-        else if (q.type === 'arrange') canCheck = quiz.arrangedTiles.length > 0;
+        else if (q.type === 'arrange' || q.type === 'listen_arrange') canCheck = quiz.arrangedTiles.length > 0;
+        else if (q.type === 'pairs') canCheck = (quiz.pairsMatched || []).length === (q.pairs || []).length;
         else if (q.type === 'speaking') canCheck = quiz.speakingPassed || quiz.speakingHeard.length > 0 || quiz.fillValue.trim().length > 0;
         inner.innerHTML = `
           <button onclick="skipQuizQuestion()" class="btn-3d w-full sm:w-auto px-6 py-3 rounded-2xl bg-white border-2 border-b-4 border-duo-border text-gray-500 font-black text-sm hover:bg-gray-50">先略過</button>
@@ -4770,6 +4958,52 @@
     }
 
     function selectMcqOption(idx) { if (quiz.checked) return; playSfx('tap'); quiz.selectedOption = quiz.questions[quiz.index].options[idx]; renderQuizQuestion(); }
+    function selectPairTile(side, id) {
+      if (!quiz || quiz.checked) return;
+      const q = quiz.questions[quiz.index];
+      if (!q || q.type !== 'pairs') return;
+      if ((quiz.pairsMatched || []).includes(id)) return;
+      quiz.pairsWrongFlash = null;
+      if (side === 'left') {
+        quiz.pairsSelectedLeft = (quiz.pairsSelectedLeft === id) ? null : id;
+        const item = (quiz.pairsLeft || []).find(x => x.id === id);
+        if (quiz.pairsSelectedLeft && item && item.audio) speakTarget(item.audio, 0.95);
+        else playSfx('tap');
+      } else {
+        quiz.pairsSelectedRight = (quiz.pairsSelectedRight === id) ? null : id;
+        playSfx('tap');
+      }
+      if (quiz.pairsSelectedLeft && quiz.pairsSelectedRight) {
+        const lId = quiz.pairsSelectedLeft;
+        const rId = quiz.pairsSelectedRight;
+        if (lId === rId) {
+          playSfx('correct');
+          quiz.pairsMatched.push(lId);
+          quiz.pairsSelectedLeft = null;
+          quiz.pairsSelectedRight = null;
+          renderQuizQuestion();
+          if (quiz.pairsMatched.length === (q.pairs || []).length) {
+            setTimeout(() => { if (quiz && !quiz.checked) checkQuizAnswer(); }, 220);
+          }
+          return;
+        } else {
+          playSfx('wrong');
+          quiz.pairsMistakes = (quiz.pairsMistakes || 0) + 1;
+          quiz.pairsWrongFlash = { leftId: lId, rightId: rId };
+          quiz.pairsSelectedLeft = null;
+          quiz.pairsSelectedRight = null;
+          renderQuizQuestion();
+          setTimeout(() => {
+            if (quiz && quiz.pairsWrongFlash && quiz.pairsWrongFlash.leftId === lId && quiz.pairsWrongFlash.rightId === rId) {
+              quiz.pairsWrongFlash = null;
+              renderQuizQuestion();
+            }
+          }, 420);
+          return;
+        }
+      }
+      renderQuizQuestion();
+    }
     function getFillWordBank(q) {
       if (!q || !Array.isArray(q.answers) || !q.answers.length) return [];
       if (Array.isArray(q._wordBank)) return q._wordBank;
@@ -4781,6 +5015,7 @@
         if (lp.specialMode === 'katakana' && q.specialSubType) {
           const sameType = (APP_DATA.katakana || []).filter(k => classifyKatakanaRow(k) === q.specialSubType).map(k => k.romaji || k.hira);
           if (q.specialSubType === 'char' && sameType.length < 4) sameType.push(...FALLBACK_SINGLE_KANA_ROM);
+          else if (q.specialSubType === 'symbol' && sameType.length < 4) sameType.push(...FALLBACK_KANA_SYMBOL_ROM);
           pool = sameType.length >= 2 ? sameType : (APP_DATA.katakana || []).map(k => k.romaji || k.hira);
         } else if (lp.specialMode === 'hangul') {
           const ansSub = classifyHangulRomaji(ans);
@@ -5019,7 +5254,8 @@
       let ok = false;
       if (q.type === 'mcq' || q.type === 'listening' || q.type === 'match') ok = quiz.selectedOption === q.answer;
       else if (q.type === 'fill') ok = isFillAnswerCorrect(q, quiz.fillValue);
-      else if (q.type === 'arrange') ok = normalizeAns(quiz.arrangedTiles.map(t => t.text).join(lp.wordJoiner)) === normalizeAns(q.tiles.join(lp.wordJoiner));
+      else if (q.type === 'arrange' || q.type === 'listen_arrange') ok = normalizeAns(quiz.arrangedTiles.map(t => t.text).join(lp.wordJoiner)) === normalizeAns(q.tiles.join(lp.wordJoiner));
+      else if (q.type === 'pairs') ok = (quiz.pairsMatched || []).length === (q.pairs || []).length && (quiz.pairsMistakes || 0) <= 1;
       else if (q.type === 'speaking') {
         ok = quiz.speakingPassed || (quiz.fillValue.trim() && [q.jp, q.kana, q.romaji, ...(q.accept || [])].some(a => a && normalizeAns(a) === normalizeAns(quiz.fillValue)));
       }
@@ -5906,6 +6142,7 @@
         prompt: `這篇文章的主旨是？`,
         romajiSource: (lp.code === 'ja' || lp.code === 'ko') ? n.summaryTarget : '',
         subPrompt: `${n.summaryTarget}`,
+        subPromptPeek: true,
         audioText: stripAudioBrackets(n.summaryTarget),
         options: shuffle([ans, ...dists]),
         answer: ans,
@@ -5937,6 +6174,7 @@
         prompt: `新聞中的「${picked.term}」是什麼意思？`,
         romajiSource: (lp.code === 'ja' || lp.code === 'ko') ? picked.term : '',
         subPrompt: `原文摘錄：${n.summaryTarget}`,
+        subPromptPeek: true,
         audioText: stripAudioBrackets(picked.term),
         options: shuffle([picked.meaning, ...dists]),
         answer: picked.meaning,
@@ -5958,6 +6196,7 @@
         prompt: `哪一個${lp.name}標題最符合這篇報導的內容？`,
         romajiSource: (lp.code === 'ja' || lp.code === 'ko') ? n.summaryTarget : '',
         subPrompt: `報導原文：${n.summaryTarget}`,
+        subPromptPeek: true,
         audioText: stripAudioBrackets(n.summaryTarget),
         options: shuffle([ans, ...otherTitles]),
         answer: ans,
@@ -7385,12 +7624,14 @@
           <div class="space-y-2 mb-4" id="custom-types-list">
             ${[
               { k: 'mcq', l: `選擇題（單字・語法・${lp.specialLabel}）` },
+              { k: 'reverse_mcq', l: `🔄 反向中翻外（看中文選${lp.name}）` },
+              { k: 'pairs', l: `🃏 雙欄配對消消樂（5 組即時連連看）` },
               { k: 'listening', l: `🎧 情境聽力題（正常／慢速${lp.name}）` },
+              { k: 'listen_arrange', l: `🎧 聽音拼句（純聽力語塊重組）` },
               { k: 'speaking', l: `🎙️ 語音跟讀題（${lp.name}麥克風／自檢）` },
               { k: 'news', l: `📰 新聞閱讀理解（取自時事新聞庫）` },
               { k: 'fill', l: `✍️ 填空挑戰（${lp.code === 'ja' ? '假名・漢字・拼音' : '語境拼寫・變位・文法'}）` },
-              { k: 'arrange', l: `🧩 語塊造句（${lp.name}拼句重組）` },
-              { k: 'match', l: `🎯 對對碰（核心詞彙關聯配對）` }
+              { k: 'arrange', l: `🧩 語塊造句（${lp.name}拼句重組）` }
             ].map(t => `<label class="flex items-center gap-3 p-2.5 rounded-xl border-2 border-duo-border cursor-pointer hover:bg-gray-50"><input type="checkbox" value="${t.k}" checked class="w-4 h-4 accent-duo-green" /><span class="text-sm font-extrabold text-gray-700">${t.l}</span></label>`).join('')}
           </div>
           <div class="flex items-center justify-between mb-5"><span class="text-sm font-extrabold text-gray-700">題數</span><select id="custom-count" class="px-3 py-1.5 rounded-xl border-2 border-duo-border font-black text-sm"><option value="5">5 題</option><option value="10" selected>10 題（每日標準）</option><option value="15">15 題</option></select></div>
