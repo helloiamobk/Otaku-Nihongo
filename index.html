@@ -2381,6 +2381,30 @@
         }
       });
 
+      if (langCode === 'ja') {
+        const JA_CORE_GLOSS = {
+          'お前':'你／這傢伙（較口語）','できる':'能、做得到','完全':'完全、徹底','最初':'最初、一開始',
+          '興味':'興趣','気づ':'注意到、回過神來','本当':'真的、事實','自分':'自己','時間':'時間',
+          '今日':'今天','明日':'明天','昨日':'昨天','毎日':'每天','今年':'今年','来年':'明年','去年':'去年',
+          '友達':'朋友','友だち':'朋友','家族':'家人','仕事':'工作','勉強':'讀書、學習','先生':'老師',
+          '学生':'學生','高校生':'高中生','生徒':'學生','授業':'上課、課程','気持ち':'心情、感受',
+          '意味':'意思','言葉':'話語、詞彙','問題':'問題','最近':'最近','映画':'電影','音楽':'音樂',
+          '日本':'日本','東京':'東京','電車':'電車','会社':'公司','学校':'學校','部屋':'房間',
+          '電話':'電話','写真':'照片','料理':'料理','旅行':'旅行','天気':'天氣','元気':'有精神、健康',
+          '大切':'重要、珍貴','必要':'必要','特別':'特別','普通':'普通','簡単':'簡單','便利':'方便',
+          '有名':'有名','大変':'辛苦、不得了','一緒':'一起','一番':'最、第一','全部':'全部',
+          '彼女':'她、女朋友','好き':'喜歡','嫌い':'討厭','面白い':'有趣','楽しい':'開心、愉快',
+          '嬉しい':'高興','悲しい':'難過','難しい':'困難','新しい':'新的','古い':'舊的','大きい':'大的',
+          '小さい':'小的','多い':'多的','少ない':'少的','高い':'高、貴','安い':'便宜','早い':'早、快',
+          '遅い':'晚、慢','長い':'長','短い':'短','強い':'強','弱い':'弱','近い':'近','遠い':'遠',
+          '安心':'放心、安心','予定':'預定、計畫','情報':'資訊、情報','病気':'生病、疾病','拍手':'鼓掌',
+          '大丈夫':'沒關係、沒問題','絶対':'絕對','雰囲気':'氣氛、氛圍'
+        };
+        Object.entries(JA_CORE_GLOSS).forEach(([k, z]) => {
+          const r = COMMON_JA_KANJI_KANA[k] || '';
+          addEntry(k, z, r);
+        });
+      }
       const keys = [...map.keys()].sort((a, b) => b.length - a.length);
       _wordPeekGlossarySig = sig;
       _wordPeekGlossaryCache = { map, keys };
@@ -2619,18 +2643,34 @@
       if (_inflightWordPeek.has(cacheKey)) return _inflightWordPeek.get(cacheKey);
       const p = (async () => {
         try {
-          const dtRm = langCode === 'ja' ? '&dt=rm' : '';
-          const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(langCode)}&tl=zh-TW&dt=t${dtRm}&q=${encodeURIComponent(clean)}`;
-          const res = await fetchWithTimeout(url, {}, 5500);
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          const data = await res.json();
-          if (!Array.isArray(data) || !Array.isArray(data[0])) return null;
-          const zhParts = data[0].map(row => (Array.isArray(row) && typeof row[0] === 'string' ? row[0].trim() : '')).filter(Boolean);
-          const romParts = data[0].map(row => (Array.isArray(row) && typeof row[3] === 'string' ? row[3].trim() : '')).filter(Boolean);
-          const zh = zhParts.join('').trim();
-          const reading = romParts.join(' ').trim();
-          if (!zh) return null;
-          const entry = { zh, reading };
+          // Tier 1: Google Translate endpoint (returns zh-TW + romaji when not rate-limited)
+          try {
+            const dtRm = langCode === 'ja' ? '&dt=rm' : '';
+            const gUrl = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(langCode)}&tl=zh-TW&dt=t${dtRm}&q=${encodeURIComponent(clean)}`;
+            const res = await fetchWithTimeout(gUrl, {}, 4500);
+            if (res.ok) {
+              const data = await res.json();
+              if (Array.isArray(data) && Array.isArray(data[0])) {
+                const zh = data[0].map(row => (Array.isArray(row) && typeof row[0] === 'string' ? row[0].trim() : '')).filter(Boolean).join('').trim();
+                const reading = data[0].map(row => (Array.isArray(row) && typeof row[3] === 'string' ? row[3].trim() : '')).filter(Boolean).join(' ').trim();
+                if (zh) {
+                  const entry = { zh, reading };
+                  saveWordPeekCache(cacheKey, entry);
+                  return entry;
+                }
+              }
+            }
+          } catch (e1) {}
+
+          // Tier 2: MyMemory public CORS-enabled fallback (avoids Google 429 rate-limit / Safari blocking)
+          const mmUrl = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(clean)}&langpair=${encodeURIComponent(langCode)}|zh-TW`;
+          const mmRes = await fetchWithTimeout(mmUrl, {}, 6000);
+          if (!mmRes.ok) throw new Error('HTTP ' + mmRes.status);
+          const mmData = await mmRes.json();
+          const mmZh = String((mmData && mmData.responseData && mmData.responseData.translatedText) || '').trim();
+          if (!mmZh || /MYMEMORY WARNING/i.test(mmZh)) return null;
+          const localRom = langCode === 'ja' ? localTextToRomaji(clean, 'ja').text : '';
+          const entry = { zh: mmZh, reading: localRom || '' };
           saveWordPeekCache(cacheKey, entry);
           return entry;
         } finally {
@@ -2696,7 +2736,7 @@
         }
       }).catch(() => {
         if (_activeWordPeekEl !== el) return;
-        pop.innerHTML = renderWordPeekPopoverContent(word, '離線中，暫時無法查詢', reading, false);
+        const errTxt = (typeof navigator !== 'undefined' && navigator.onLine === false) ? '離線中，暫時無法查詢' : '翻譯服務繁忙，請稍後再試'; pop.innerHTML = renderWordPeekPopoverContent(word, errTxt, reading, false);
         positionWordPeekPopover(el, pop);
       });
     }
