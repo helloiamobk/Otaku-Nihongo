@@ -294,9 +294,73 @@
       }
       #quiz-progress-bar, .btn-3d { transition: none !important; }
     }
+
+    /* Interactive Tap-to-Peek Word Translation (Duolingo-style dotted underline) */
+    .word-peek {
+      display: inline;
+      cursor: pointer;
+      border-bottom: 2px dotted rgba(28, 176, 246, 0.72);
+      padding-bottom: 1px;
+      border-radius: 3px;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .word-peek-soft {
+      border-bottom-color: rgba(148, 163, 184, 0.7);
+    }
+    .word-peek:hover, .word-peek.active {
+      background-color: rgba(28, 176, 246, 0.16);
+      border-bottom-color: #1CB0F6;
+      color: #0369A1;
+    }
+    body.dark-mode .word-peek {
+      border-bottom-color: rgba(56, 189, 248, 0.75);
+    }
+    body.dark-mode .word-peek-soft {
+      border-bottom-color: rgba(148, 163, 184, 0.5);
+    }
+    body.dark-mode .word-peek:hover, body.dark-mode .word-peek.active {
+      background-color: rgba(56, 189, 248, 0.22);
+      border-bottom-color: #38BDF8;
+      color: #E0F2FE;
+    }
+    #word-peek-popover {
+      animation: duoPopIn 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+      background-color: #FFFFFF;
+      color: #0F172A;
+      border-color: #1CB0F6;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18);
+    }
+    #word-peek-popover .wp-word { color: #0F172A; }
+    #word-peek-popover .wp-reading { color: #0284C7; }
+    #word-peek-popover .wp-zh { color: #1E293B; }
+    #word-peek-popover .wp-loading { color: #64748B; }
+    #word-peek-popover .wp-audio-btn {
+      background-color: #F0F9FF;
+      border-color: #BAE6FD;
+      color: #0284C7;
+    }
+    body.dark-mode #word-peek-popover {
+      background-color: #1E293B;
+      border-color: #38BDF8;
+      color: #F8FAFC;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.52);
+    }
+    body.dark-mode #word-peek-popover .wp-word { color: #F8FAFC; }
+    body.dark-mode #word-peek-popover .wp-reading { color: #38BDF8; }
+    body.dark-mode #word-peek-popover .wp-zh { color: #E2E8F0; }
+    body.dark-mode #word-peek-popover .wp-loading { color: #94A3B8; }
+    body.dark-mode #word-peek-popover .wp-audio-btn {
+      background-color: #0F172A;
+      border-color: #334155;
+      color: #38BDF8;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col md:flex-row">
+
+  <!-- Word Peek Popover (Tap-to-Translate Tooltip) -->
+  <div id="word-peek-popover" class="hidden fixed z-[95] max-w-[270px] min-w-[140px] rounded-2xl border-2 border-duo-blue bg-white shadow-xl px-3.5 py-2.5 text-left" role="tooltip"></div>
 
   <!-- Toast Container -->
   <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
@@ -1397,23 +1461,46 @@
       return units;
     }
 
+    const JA_WORD_SEGMENTER = (typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function')
+      ? new Intl.Segmenter('ja', { granularity: 'word' })
+      : null;
+
+    async function fetchWithTimeout(url, options = {}, timeoutMs = 12000) {
+      if (typeof AbortController === 'undefined') return fetch(url, options);
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+      try {
+        return await fetch(url, { ...options, signal: ctrl.signal });
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
     async function pullFromSheet(silent = false) {
       if (!state.gasUrl) return false;
+      const reqLang = state.targetLang;
+      const reqUrl = state.gasUrl;
       isSyncing = true;
       updateCloudPill();
       try {
-        const sep = state.gasUrl.includes('?') ? '&' : '?';
-        const url = `${state.gasUrl}${sep}action=pull&token=${encodeURIComponent(state.gasToken || '')}&_t=${Date.now()}`;
-        const res = await fetch(url, { method: 'GET', redirect: 'follow' });
+        const sep = reqUrl.includes('?') ? '&' : '?';
+        const url = `${reqUrl}${sep}action=pull&token=${encodeURIComponent(state.gasToken || '')}&_t=${Date.now()}`;
+        const res = await fetchWithTimeout(url, { method: 'GET', redirect: 'follow' }, 15000);
         const json = await res.json();
         if (!json.ok || !json.data) throw new Error(json.error || '回傳格式錯誤');
+        // Guard against stale response if user switched language mid-sync
+        if (state.targetLang !== reqLang || state.gasUrl !== reqUrl) {
+          isSyncing = false;
+          updateCloudPill();
+          return false;
+        }
 
         APP_DATA = json.data;
         if (APP_DATA.specialTabName) {
           if (!state.specialFocusMap) state.specialFocusMap = {};
-          state.specialFocusMap[state.targetLang] = APP_DATA.specialTabName;
+          state.specialFocusMap[reqLang] = APP_DATA.specialTabName;
         }
-        saveCachedData(APP_DATA, state.targetLang);
+        saveCachedData(APP_DATA, reqLang);
         (APP_DATA.weakPoints || []).forEach(w => {
           state.srs[w.source] = w.score;
         });
@@ -1426,7 +1513,7 @@
       } catch (err) {
         isSyncing = false;
         updateCloudPill();
-        if (!silent) showToast('雲端拉取失敗，請檢查 Apps Script 網址與權限設定。', 'error');
+        if (!silent) showToast(err && err.name === 'AbortError' ? '雲端同步逾時，請稍後再試。' : '雲端拉取失敗，請檢查 Apps Script 網址與權限設定。', 'error');
         return false;
       }
     }
@@ -1439,12 +1526,12 @@
           session: sessionPayload,
           srsUpdates
         };
-        const res = await fetch(state.gasUrl, {
+        const res = await fetchWithTimeout(state.gasUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           redirect: 'follow',
           body: JSON.stringify(payload)
-        });
+        }, 15000);
         const json = await res.json();
         if (!json.ok) throw new Error(json.error || '寫回失敗');
         state.lastSyncedAt = new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
@@ -2021,24 +2108,22 @@
 
     function localTextToRomaji(text, langCode) {
       const raw = String(text || '').trim();
-      if (!raw) return { text: '', needsUpgrade: false };
+      if (!raw) return { text: '', needsUpgrade: false, pending: false };
       if (langCode === 'ko') {
-        if (!/[\uAC00-\uD7A3]/.test(raw)) return { text: '', needsUpgrade: false };
-        return { text: hangulToRomaji(raw), needsUpgrade: false };
+        if (!/[\uAC00-\uD7A3]/.test(raw)) return { text: '', needsUpgrade: false, pending: false };
+        return { text: hangulToRomaji(raw), needsUpgrade: false, pending: false };
       }
-      if (langCode !== 'ja') return { text: '', needsUpgrade: false };
-      if (!/[\u3040-\u30FF\u4E00-\u9FFF]/.test(raw)) return { text: '', needsUpgrade: false };
+      if (langCode !== 'ja') return { text: '', needsUpgrade: false, pending: false };
+      if (!/[\u3040-\u30FF\u4E00-\u9FFF]/.test(raw)) return { text: '', needsUpgrade: false, pending: false };
 
       const cacheKey = `ja:${raw}`;
       const cached = getRomajiCache()[cacheKey];
-      if (cached) return { text: cached, needsUpgrade: false };
+      if (cached && !/[\u4E00-\u9FFF]/.test(cached)) return { text: cached, needsUpgrade: false, pending: false };
 
       const hasKanji = /[\u4E00-\u9FFF]/.test(raw);
       let working = raw.replace(/[\u4E00-\u9FFF]+[（(]([\u3040-\u30FFー]+)[）)]/g, '$1');
       const pairs = hasKanji ? buildVocabKanjiKanaPairs() : [];
-      const jaSeg = (typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function')
-        ? new Intl.Segmenter('ja', { granularity: 'word' })
-        : null;
+      const jaSeg = JA_WORD_SEGMENTER;
       working = working.split(/(_{2,})/).map(chunk => {
         if (/^_{2,}$/.test(chunk)) return chunk;
         let seg = chunk;
@@ -2050,21 +2135,44 @@
           seg = toks.join(' ');
         }
         for (const [k, v] of pairs) {
-          if (seg.includes(k)) seg = seg.split(k).join(v);
+          if (!seg.includes(k)) continue;
+          if (k.length === 1 && /[\u4E00-\u9FFF]/.test(k)) {
+            // Never split a multi-kanji compound with a single-kanji reading (e.g. 安心 -> 安 kokoro)
+            let nextSeg = '';
+            for (let idx = 0; idx < seg.length; idx++) {
+              const ch = seg[idx];
+              if (ch === k) {
+                const prevIsKanji = idx > 0 && /[\u4E00-\u9FFF]/.test(seg[idx - 1]);
+                const nextIsKanji = idx + 1 < seg.length && /[\u4E00-\u9FFF]/.test(seg[idx + 1]);
+                nextSeg += (!prevIsKanji && !nextIsKanji) ? v : ch;
+              } else {
+                nextSeg += ch;
+              }
+            }
+            seg = nextSeg;
+          } else {
+            seg = seg.split(k).join(v);
+          }
         }
         return seg;
       }).join('');
       const rom = kanaToRomaji(working);
       const stillHasKanji = /[\u4E00-\u9FFF]/.test(rom);
-      return { text: rom, needsUpgrade: hasKanji || stillHasKanji };
+      if (stillHasKanji) {
+        // Never show half-converted Kanji mixed inside romaji; wait for clean online conversion
+        return { text: '', needsUpgrade: true, pending: true };
+      }
+      return { text: rom, needsUpgrade: hasKanji, pending: false };
     }
+
+    const _inflightRomaji = new Map();
 
     async function fetchRomajiSegment(seg, langCode) {
       const clean = String(seg || '').trim();
       if (!clean) return '';
       if (!/[\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7A3]/.test(clean)) return clean;
-      const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(langCode)}&tl=en&dt=rm&q=${encodeURIComponent(clean)}`;
-      const res = await fetch(url);
+      const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(langCode)}&tl=en&dt=t&dt=rm&q=${encodeURIComponent(clean)}`;
+      const res = await fetchWithTimeout(url, {}, 5500);
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
       if (!Array.isArray(data) || !Array.isArray(data[0])) return '';
@@ -2077,19 +2185,43 @@
       if (!raw || langCode !== 'ja') return '';
       const cacheKey = `ja:${raw}`;
       const cached = getRomajiCache()[cacheKey];
-      if (cached) return cached;
-      // Split strictly around ____ so the blanked answer is NEVER sent or leaked
-      const parts = raw.split(/(_{2,})/);
-      const results = await Promise.all(parts.map(async (part, idx) => {
-        if (/^_{2,}$/.test(part)) return '____';
-        if (!part.trim()) return '';
-        const rom = await fetchRomajiSegment(part, 'ja');
-        if (!rom) return localTextToRomaji(part, 'ja').text;
-        if (idx > 0 && /^_{2,}$/.test(parts[idx - 1])) {
-          return rom.charAt(0).toLowerCase() + rom.slice(1);
+      if (cached && !/[\u4E00-\u9FFF]/.test(cached)) return cached;
+      if (_inflightRomaji.has(cacheKey)) return _inflightRomaji.get(cacheKey);
+      const p = (async () => {
+        try {
+          return await _fetchAccurateRomajiImpl(raw, cacheKey);
+        } finally {
+          _inflightRomaji.delete(cacheKey);
         }
-        return rom;
-      }));
+      })();
+      _inflightRomaji.set(cacheKey, p);
+      return p;
+    }
+
+    async function _fetchAccurateRomajiImpl(raw, cacheKey) {
+      // Split strictly around ____ so the blanked answer is NEVER sent or leaked,
+      // and split long multi-sentence Japanese news by sentence punctuation for reliable conversion
+      const parts = raw.split(/(_{2,})/);
+      const results = [];
+      for (let idx = 0; idx < parts.length; idx++) {
+        const part = parts[idx];
+        if (/^_{2,}$/.test(part)) { results.push('____'); continue; }
+        if (!part.trim()) continue;
+        const subSentences = part.length > 75
+          ? (part.match(/[^。！？\n]+[。！？\n]?/g) || [part]).map(s => s.trim()).filter(Boolean)
+          : [part.trim()];
+        const subResults = [];
+        for (const sub of subSentences) {
+          const rom = await fetchRomajiSegment(sub, 'ja');
+          if (!rom || /[\u4E00-\u9FFF]/.test(rom)) return '';
+          subResults.push(rom);
+        }
+        let segRom = subResults.join(' ').trim();
+        if (idx > 0 && /^_{2,}$/.test(parts[idx - 1]) && segRom) {
+          segRom = segRom.charAt(0).toLowerCase() + segRom.slice(1);
+        }
+        results.push(segRom);
+      }
       const joined = results.filter(Boolean).join(' ')
         .replace(/\s+/g, ' ')
         .replace(/\s+([,.!?])/g, '$1')
@@ -2114,15 +2246,18 @@
 
     function getQuestionRomajiInfo(q) {
       const lp = getLangProfile();
-      if (!q || (lp.code !== 'ja' && lp.code !== 'ko')) return { text: '', source: '', needsUpgrade: false };
-      if (isReadingSpoilerQuestion(q)) return { text: '', source: '', needsUpgrade: false };
+      if (!q || (lp.code !== 'ja' && lp.code !== 'ko')) return { text: '', source: '', needsUpgrade: false, pending: false };
+      if (isReadingSpoilerQuestion(q)) return { text: '', source: '', needsUpgrade: false, pending: false };
       if (q.romaji && !/[\u4E00-\u9FFF]/.test(q.romaji) && !q.romajiNeedsUpgrade) {
-        return { text: q.romaji, source: q.romajiSource || '', needsUpgrade: false };
+        return { text: q.romaji, source: q.romajiSource || '', needsUpgrade: false, pending: false };
       }
       const source = q.romajiSource || (q.type === 'fill' ? q.sentence : '');
-      if (!source) return { text: q.romaji || '', source: '', needsUpgrade: false };
+      if (!source) {
+        const cleanExisting = (q.romaji && !/[\u4E00-\u9FFF]/.test(q.romaji)) ? q.romaji : '';
+        return { text: cleanExisting, source: '', needsUpgrade: false, pending: false };
+      }
       const res = localTextToRomaji(source, lp.code);
-      return { text: res.text, source, needsUpgrade: res.needsUpgrade };
+      return { text: res.text, source, needsUpgrade: res.needsUpgrade && !q.romajiFailed, pending: res.pending && !q.romajiFailed };
     }
 
     function renderRomajiHtml(romajiText) {
@@ -2132,21 +2267,455 @@
 
     function scheduleRomajiUpgrade(q, qKey) {
       const lp = getLangProfile();
-      if (!q || lp.code !== 'ja') return;
+      if (!q || lp.code !== 'ja' || q.romajiFailed) return;
       const info = getQuestionRomajiInfo(q);
       if (!info.needsUpgrade || !info.source) return;
       fetchAccurateRomaji(info.source, 'ja').then(upgraded => {
-        if (!upgraded) return;
-        q.romaji = upgraded;
-        q.romajiNeedsUpgrade = false;
-        const curQ = quiz.questions && quiz.questions[quiz.index];
-        const curKey = `${quiz.index}|${quiz.inRetryRound ? 1 : 0}|${curQ ? (curQ.id || '') : ''}`;
-        if (curKey === qKey) {
-          const el = document.getElementById('quiz-prompt-romaji');
-          if (el) el.innerHTML = renderRomajiHtml(upgraded);
+        if (upgraded && !/[\u4E00-\u9FFF]/.test(upgraded)) {
+          q.romaji = upgraded;
+          q.romajiNeedsUpgrade = false;
+          q.romajiFailed = false;
+          if (!quiz || !quiz.questions) return;
+          const curQ = quiz.questions[quiz.index];
+          const curKey = `${quiz.index}|${quiz.inRetryRound ? 1 : 0}|${curQ ? (curQ.id || '') : ''}`;
+          if (curKey === qKey) {
+            const el = document.getElementById('quiz-prompt-romaji');
+            if (el) {
+              el.className = 'text-xs sm:text-[13px] font-extrabold text-duo-blue tracking-wide mt-1.5 leading-relaxed';
+              el.innerHTML = renderRomajiHtml(upgraded);
+            }
+          }
+        } else {
+          q.romajiFailed = true;
+          if (!quiz || !quiz.questions) return;
+          const curQ = quiz.questions[quiz.index];
+          const curKey = `${quiz.index}|${quiz.inRetryRound ? 1 : 0}|${curQ ? (curQ.id || '') : ''}`;
+          if (curKey === qKey && info.pending) {
+            const el = document.getElementById('quiz-prompt-romaji');
+            if (el) el.remove();
+          }
         }
-      }).catch(() => {});
+      }).catch(() => {
+        q.romajiFailed = true;
+        if (!quiz || !quiz.questions) return;
+        const curQ = quiz.questions[quiz.index];
+        const curKey = `${quiz.index}|${quiz.inRetryRound ? 1 : 0}|${curQ ? (curQ.id || '') : ''}`;
+        if (curKey === qKey && info.pending) {
+          const el = document.getElementById('quiz-prompt-romaji');
+          if (el) el.remove();
+        }
+      });
     }
+
+    // =========================================================================
+    // 5B. INTERACTIVE TAP-TO-PEEK WORD TRANSLATION (DOTTED UNDERLINE)
+    // =========================================================================
+    const WORD_PEEK_CACHE_KEY = 'husky_word_peek_v1';
+    let _wordPeekCacheMem = null;
+    let _wordPeekGlossarySig = '';
+    let _wordPeekGlossaryCache = { map: new Map(), keys: [] };
+    let _activeWordPeekEl = null;
+
+    function getWordPeekCache() {
+      if (_wordPeekCacheMem) return _wordPeekCacheMem;
+      try {
+        _wordPeekCacheMem = JSON.parse(localStorage.getItem(WORD_PEEK_CACHE_KEY) || '{}') || {};
+      } catch (e) {
+        _wordPeekCacheMem = {};
+      }
+      return _wordPeekCacheMem;
+    }
+
+    function saveWordPeekCache(key, val) {
+      const c = getWordPeekCache();
+      c[key] = val;
+      const ks = Object.keys(c);
+      if (ks.length > 320) delete c[ks[0]];
+      try { localStorage.setItem(WORD_PEEK_CACHE_KEY, JSON.stringify(c)); } catch (e) {}
+    }
+
+    function buildWordPeekGlossary(langCode) {
+      const sig = `${langCode}|${(APP_DATA.vocab||[]).length}|${(APP_DATA.news||[]).length}|${(APP_DATA.grammar||[]).length}|${(APP_DATA.katakana||[]).length}`;
+      if (sig === _wordPeekGlossarySig) return _wordPeekGlossaryCache;
+      const map = new Map();
+      const addEntry = (term, zh, reading) => {
+        const rawT = String(term || '').replace(/[（(][^）)]*[）)]/g, '').trim();
+        const cleanZ = String(zh || '').replace(/\s+/g, ' ').trim();
+        if (!rawT || !cleanZ) return;
+        const normKey = langCode === 'en' ? rawT.toLowerCase() : rawT;
+        if (langCode === 'en' && normKey.length < 2) return;
+        if (!map.has(normKey)) {
+          map.set(normKey, { term: rawT, zh: cleanZ, reading: String(reading || '').trim() });
+        }
+      };
+
+      // 1. News keywords (highest relevance for news passages)
+      (APP_DATA.news || []).forEach(n => {
+        if (typeof parseNewsKeywordPairs === 'function') {
+          parseNewsKeywordPairs(n).forEach(p => addEntry(p.term, p.meaning, ''));
+        }
+      });
+      // 2. Vocab bank
+      (APP_DATA.vocab || []).forEach(v => {
+        if (!v || !v.jp || !v.zh) return;
+        const mainTerms = String(v.jp).split(/[\/／]/).map(s => s.trim()).filter(Boolean);
+        mainTerms.forEach(t => addEntry(t, v.zh, v.kana || ''));
+        if (langCode === 'ja' && v.kana && v.kana !== v.jp) {
+          const kanaMain = String(v.kana).split(/[\/／]/)[0].trim();
+          if (kanaMain.length >= 2) addEntry(kanaMain, v.zh, '');
+        }
+      });
+      // 3. Specialty / Katakana / Expressions
+      (APP_DATA.katakana || []).forEach(k => {
+        if (!k || !k.kata || !k.hira) return;
+        if (langCode === 'en' || langCode === 'ko') {
+          String(k.kata).split(/[\/／]/).forEach(t => addEntry(t.trim(), k.hira, k.romaji || ''));
+        }
+      });
+      // 4. Grammar patterns (concrete patterns only)
+      (APP_DATA.grammar || []).forEach(g => {
+        if (!g || !g.pattern || !g.zh) return;
+        const cleanPat = String(g.pattern).replace(/^[〜~\-+]+|[〜~\-+]+$/g, '').trim();
+        if (cleanPat && !/[／\/＋+]/.test(cleanPat) && cleanPat.length >= 2) {
+          addEntry(cleanPat, g.zh, '');
+        }
+      });
+
+      const keys = [...map.keys()].sort((a, b) => b.length - a.length);
+      _wordPeekGlossarySig = sig;
+      _wordPeekGlossaryCache = { map, keys };
+      return _wordPeekGlossaryCache;
+    }
+
+    function getQuizSpoilerTerms(q, langCode) {
+      const set = new Set();
+      if (!q) return set;
+      const add = (val) => {
+        const s = String(val || '').replace(/[（(][^）)]*[）)]/g, '').trim();
+        if (!s) return;
+        set.add(langCode === 'en' ? s.toLowerCase() : s);
+      };
+      add(q.answer);
+      add(q.displayAnswer);
+      if (Array.isArray(q.answers)) q.answers.forEach(add);
+      // Extract quoted tested target in prompt (e.g. 新聞中的「安心」是什麼意思？)
+      const promptStr = String(q.prompt || '');
+      const quotedMatches = promptStr.matchAll(/[「『"]([^」』"]+)[」』"]/g);
+      for (const m of quotedMatches) add(m[1]);
+      return set;
+    }
+
+    function isTokenSpoiler(tok, spoilerSet, langCode) {
+      if (!tok || !spoilerSet || !spoilerSet.size) return false;
+      const norm = langCode === 'en' ? tok.toLowerCase() : tok;
+      if (spoilerSet.has(norm)) return true;
+      for (const s of spoilerSet) {
+        if (!s || s.length < 2) continue;
+        if (norm.length >= 2 && (norm === s || (s.length >= 2 && norm.includes(s)) || (norm.length >= 2 && s.includes(norm)))) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    const EN_PEEK_STOPWORDS = new Set([
+      'a','an','the','to','of','in','on','at','is','am','are','was','were','be','been','being',
+      'it','its','he','she','we','they','you','me','him','her','us','them','my','your','his','our','their',
+      'or','and','but','as','by','do','does','did','if','so','no','not','up','for','from','with','this','that','these','those','has','have','had'
+    ]);
+    const JA_PEEK_STOPWORDS = new Set([
+      'の','が','を','は','に','で','と','も','や','へ','か','ね','よ','わ','な','だ','て','た','し','り','れ','る','い','う','く','さ',
+      'です','ます','した','して','する','いる','ある','なる','ない','から','まで','など','こと','もの','よう','ため','これ','それ','あれ','この','その','あの','ここ','そこ','あそこ','たち','さん','くん','ちゃん'
+    ]);
+    const KO_PARTICLES_RE = /(에서|으로|부터|까지|처럼|보다|하고|이나|라도|은|는|이|가|을|를|의|에|로|와|과|도|만)$/;
+
+    const ZH_PROMPT_MARKER_RE = /(片假名|平假名|羅馬拼音|是什麼意思|的意思|表達「|對應的|選出|哪一個|這篇文章|下列|填入|正確的|的日語|的韓語|的英語|的說法|怎麼說|範例單字|結構提示)/;
+    const META_SUBPROMPT_RE = /^(?:假名讀音|讀音|發音|音標|拼音|羅馬拼音|韓文拼音|中文|行別|分類|提示|熟練度|結構提示|根據語氣|實戰片語|詞性|主題)\s*[:： ]?/;
+    const JA_PARTICLE_NO_MERGE = new Set(['の','が','を','は','に','で','と','も','や','へ','か','ね','よ','わ','だ','な','から','まで','だけ','しか','より','など','って','とは','には','では','への','です','ます','でした','ました']);
+
+    function renderInteractiveTargetText(rawText, q, opts) {
+      const text = String(rawText || '');
+      if (!text) return { html: '', count: 0 };
+      const lp = getLangProfile();
+      const langCode = lp.code;
+      const blankDisplay = opts && opts.blankDisplay ? opts.blankDisplay : null;
+
+      // Never annotate reading/kana metadata, Chinese instruction prompts, or spoiler prompts
+      const plainFormatted = () => {
+        const html = text.split(/(_{2,})/).map(p => (/^_{2,}$/.test(p) ? (blankDisplay || esc(p)) : esc(p))).join('');
+        return { html, count: 0 };
+      };
+      if (isReadingSpoilerQuestion(q)) return plainFormatted();
+      if (META_SUBPROMPT_RE.test(text.trim())) return plainFormatted();
+      if (langCode === 'ja') {
+        const strippedQuotes = text.replace(/[「『][^」』]*[」』]/g, '');
+        const hasKanaOutsideQuotes = /[\u3040-\u30FF]/.test(strippedQuotes);
+        if (ZH_PROMPT_MARKER_RE.test(text) || !hasKanaOutsideQuotes) {
+          return plainFormatted();
+        }
+      }
+
+      const spoilerSet = getQuizSpoilerTerms(q, langCode);
+      const { map: glossary, keys: glossaryKeys } = buildWordPeekGlossary(langCode);
+      const peekCache = getWordPeekCache();
+      let peekCount = 0;
+
+      const wrapToken = (displayTok, lookupKey) => {
+        const key = langCode === 'en' ? lookupKey.toLowerCase() : lookupKey;
+        if (isTokenSpoiler(displayTok, spoilerSet, langCode) || isTokenSpoiler(lookupKey, spoilerSet, langCode)) {
+          return esc(displayTok);
+        }
+        const g = glossary.get(key);
+        const cached = peekCache[`${langCode}:${key}`];
+        const zh = (g && g.zh) || (cached && cached.zh) || '';
+        const reading = (g && g.reading) || (cached && cached.reading) || '';
+        const cls = zh ? 'word-peek' : 'word-peek word-peek-soft';
+        peekCount++;
+        return `<span class="${cls}" data-word="${esc(lookupKey)}" data-zh="${esc(zh)}" data-reading="${esc(reading)}">${esc(displayTok)}</span>`;
+      };
+
+      const processChunk = (chunk) => {
+        if (!chunk) return '';
+        if (langCode === 'ja') {
+          if (!/[\u3040-\u30FF\u4E00-\u9FFF]/.test(chunk)) return esc(chunk);
+          // Step 1: Split by longest known glossary terms first
+          let out = '';
+          let i = 0;
+          const jaSeg = JA_WORD_SEGMENTER;
+          let plainBuf = '';
+          const flushPlain = () => {
+            if (!plainBuf) return;
+            if (jaSeg) {
+              const rawSegs = [];
+              for (const s of jaSeg.segment(plainBuf)) {
+                if (s.segment) rawSegs.push(s.segment);
+              }
+              // Merge a Kanji stem with immediately following okurigana hiragana (e.g. 気+づい -> 気づい)
+              const merged = [];
+              for (let idx = 0; idx < rawSegs.length; idx++) {
+                let cur = rawSegs[idx];
+                if (/^[\u4E00-\u9FFF]+$/.test(cur) && idx + 1 < rawSegs.length) {
+                  const nxt = rawSegs[idx + 1];
+                  if (/^[\u3040-\u309F]{1,4}$/.test(nxt) && !JA_PARTICLE_NO_MERGE.has(nxt)) {
+                    cur = cur + nxt;
+                    idx++;
+                  }
+                }
+                merged.push(cur);
+              }
+              for (const seg of merged) {
+                const hasKanji = /[\u4E00-\u9FFF]/.test(seg);
+                const isKataWord = /^[\u30A0-\u30FFー]{2,}$/.test(seg);
+                const isLongHira = /^[\u3040-\u309Fー]{3,}$/.test(seg);
+                if (!JA_PEEK_STOPWORDS.has(seg) && (hasKanji || isKataWord || isLongHira)) {
+                  out += wrapToken(seg, seg);
+                } else {
+                  out += esc(seg);
+                }
+              }
+            } else {
+              out += esc(plainBuf);
+            }
+            plainBuf = '';
+          };
+          while (i < chunk.length) {
+            let matchedKey = '';
+            for (let k = 0; k < glossaryKeys.length; k++) {
+              const gk = glossaryKeys[k];
+              if (gk.length >= 2 && chunk.startsWith(gk, i)) {
+                matchedKey = gk;
+                break;
+              }
+            }
+            if (matchedKey) {
+              flushPlain();
+              out += wrapToken(matchedKey, matchedKey);
+              i += matchedKey.length;
+            } else {
+              plainBuf += chunk[i];
+              i++;
+            }
+          }
+          flushPlain();
+          return out;
+        }
+
+        if (langCode === 'ko') {
+          if (!/[\uAC00-\uD7A3]/.test(chunk)) return esc(chunk);
+          return chunk.replace(/[\uAC00-\uD7A3]+/g, (word) => {
+            if (word.length < 2) return esc(word);
+            if (glossary.has(word)) return wrapToken(word, word);
+            const stem = word.replace(KO_PARTICLES_RE, '');
+            if (stem.length >= 2 && glossary.has(stem)) return wrapToken(word, stem);
+            return wrapToken(word, word);
+          });
+        }
+
+        if (langCode === 'en') {
+          if (!/[A-Za-z]/.test(chunk)) return esc(chunk);
+          return chunk.replace(/[A-Za-z][A-Za-z'\-]*/g, (word) => {
+            const low = word.toLowerCase();
+            if (glossary.has(low)) return wrapToken(word, low);
+            if (word.length < 3 || EN_PEEK_STOPWORDS.has(low)) return esc(word);
+            return wrapToken(word, word);
+          });
+        }
+
+        return esc(chunk);
+      };
+
+      // Preserve Chinese prefix labels like 「報導原文：」「原文摘錄：」「例句：」
+      let prefixHtml = '';
+      let bodyText = text;
+      const prefixMatch = text.match(/^((?:報導原文|原文摘錄|新聞原文|例句|原文)\s*[:：]\s*)([\s\S]+)$/);
+      if (prefixMatch) {
+        prefixHtml = esc(prefixMatch[1]);
+        bodyText = prefixMatch[2];
+      }
+
+      const parts = bodyText.split(/(_{2,})/);
+      const bodyHtml = parts.map(part => {
+        if (/^_{2,}$/.test(part)) return blankDisplay || esc(part);
+        return processChunk(part);
+      }).join('');
+
+      return { html: prefixHtml + bodyHtml, count: peekCount };
+    }
+
+    function closeWordPeek() {
+      const pop = document.getElementById('word-peek-popover');
+      if (pop) pop.classList.add('hidden');
+      if (_activeWordPeekEl) {
+        _activeWordPeekEl.classList.remove('active');
+        _activeWordPeekEl = null;
+      }
+    }
+
+    function positionWordPeekPopover(el, pop) {
+      if (!el || !pop) return;
+      const rect = el.getBoundingClientRect();
+      pop.style.left = '12px';
+      pop.style.top = '0px';
+      pop.classList.remove('hidden');
+      const popW = pop.offsetWidth || 200;
+      const popH = pop.offsetHeight || 72;
+      const vw = window.innerWidth || 375;
+      let left = rect.left + (rect.width / 2) - (popW / 2);
+      left = Math.max(12, Math.min(vw - popW - 12, left));
+      let top = rect.top - popH - 10;
+      if (top < 12) top = rect.bottom + 10;
+      pop.style.left = `${Math.round(left)}px`;
+      pop.style.top = `${Math.round(top)}px`;
+    }
+
+    const _inflightWordPeek = new Map();
+
+    async function fetchSingleWordMeaning(word, langCode) {
+      const clean = String(word || '').trim();
+      if (!clean) return null;
+      const cacheKey = `${langCode}:${langCode === 'en' ? clean.toLowerCase() : clean}`;
+      const cached = getWordPeekCache()[cacheKey];
+      if (cached && cached.zh) return cached;
+      if (_inflightWordPeek.has(cacheKey)) return _inflightWordPeek.get(cacheKey);
+      const p = (async () => {
+        try {
+          const dtRm = langCode === 'ja' ? '&dt=rm' : '';
+          const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(langCode)}&tl=zh-TW&dt=t${dtRm}&q=${encodeURIComponent(clean)}`;
+          const res = await fetchWithTimeout(url, {}, 5500);
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          if (!Array.isArray(data) || !Array.isArray(data[0])) return null;
+          const zhParts = data[0].map(row => (Array.isArray(row) && typeof row[0] === 'string' ? row[0].trim() : '')).filter(Boolean);
+          const romParts = data[0].map(row => (Array.isArray(row) && typeof row[3] === 'string' ? row[3].trim() : '')).filter(Boolean);
+          const zh = zhParts.join('').trim();
+          const reading = romParts.join(' ').trim();
+          if (!zh) return null;
+          const entry = { zh, reading };
+          saveWordPeekCache(cacheKey, entry);
+          return entry;
+        } finally {
+          _inflightWordPeek.delete(cacheKey);
+        }
+      })();
+      _inflightWordPeek.set(cacheKey, p);
+      return p;
+    }
+
+    function renderWordPeekPopoverContent(word, zh, reading, loading) {
+      const readLine = reading ? `<span class="wp-reading text-xs font-extrabold block mt-0.5">${esc(reading)}</span>` : '';
+      const bodyLine = loading
+        ? `<p class="wp-loading text-xs font-bold mt-1.5">查詢中文意思中…</p>`
+        : `<p class="wp-zh text-[15px] font-black mt-1.5 leading-snug">${esc(zh || '暫時查無翻譯')}</p>`;
+      return `
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <span class="wp-word font-jp font-black text-base break-words">${esc(word)}</span>
+            ${readLine}
+          </div>
+          <button type="button" onclick="event.stopPropagation(); speakTarget('${escJsAttr(word)}', 0.9);" class="wp-audio-btn shrink-0 w-7 h-7 rounded-lg border flex items-center justify-center text-xs hover:brightness-95" title="聽發音">🔊</button>
+        </div>
+        ${bodyLine}
+      `;
+    }
+
+    function openWordPeek(el) {
+      if (!el) return;
+      if (_activeWordPeekEl === el) {
+        closeWordPeek();
+        return;
+      }
+      closeWordPeek();
+      _activeWordPeekEl = el;
+      el.classList.add('active');
+      const lp = getLangProfile();
+      const word = el.getAttribute('data-word') || el.textContent.trim();
+      const zh = el.getAttribute('data-zh') || '';
+      const reading = el.getAttribute('data-reading') || '';
+      const pop = document.getElementById('word-peek-popover');
+      if (!pop) return;
+
+      if (zh) {
+        pop.innerHTML = renderWordPeekPopoverContent(word, zh, reading, false);
+        positionWordPeekPopover(el, pop);
+        return;
+      }
+
+      pop.innerHTML = renderWordPeekPopoverContent(word, '', reading, true);
+      positionWordPeekPopover(el, pop);
+      fetchSingleWordMeaning(word, lp.code).then(entry => {
+        if (_activeWordPeekEl !== el) return;
+        if (entry && entry.zh) {
+          el.setAttribute('data-zh', entry.zh);
+          if (entry.reading) el.setAttribute('data-reading', entry.reading);
+          el.classList.remove('word-peek-soft');
+          pop.innerHTML = renderWordPeekPopoverContent(word, entry.zh, entry.reading || reading, false);
+          positionWordPeekPopover(el, pop);
+        } else {
+          pop.innerHTML = renderWordPeekPopoverContent(word, '暫時無法取得翻譯', reading, false);
+          positionWordPeekPopover(el, pop);
+        }
+      }).catch(() => {
+        if (_activeWordPeekEl !== el) return;
+        pop.innerHTML = renderWordPeekPopoverContent(word, '離線中，暫時無法查詢', reading, false);
+        positionWordPeekPopover(el, pop);
+      });
+    }
+
+    document.addEventListener('click', (e) => {
+      const target = e.target;
+      if (target && target.closest) {
+        const peekEl = target.closest('.word-peek');
+        if (peekEl) {
+          e.stopPropagation();
+          openWordPeek(peekEl);
+          return;
+        }
+        if (target.closest('#word-peek-popover')) return;
+      }
+      closeWordPeek();
+    });
+    window.addEventListener('scroll', closeWordPeek, { passive: true, capture: true });
+    window.addEventListener('resize', closeWordPeek, { passive: true });
 
     // =========================================================================
     // 6. LANGUAGE-ADAPTIVE MULTI-TYPE QUESTION GENERATOR
@@ -2528,8 +3097,8 @@
       if (!clean) return [];
       if (lp.code === 'ja') {
         let rawTokens = [];
-        if (typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function') {
-          const seg = new Intl.Segmenter('ja', { granularity: 'word' });
+        if (JA_WORD_SEGMENTER) {
+          const seg = JA_WORD_SEGMENTER;
           for (const s of seg.segment(clean)) {
             if (s.segment.trim()) rawTokens.push(s.segment);
           }
@@ -2744,7 +3313,7 @@
       const isDirectFallback = !matched;
       const blankedSentence = isDirectFallback
         ? `表達「${g.meaning || '此語感'}」的${lp.name}句型是 ____`
-        : exParts.target.replace(new RegExp(escRe(matched), 'i'), '____');
+        : exParts.target.replace(new RegExp(escRe(matched), 'gi'), '____');
       const cleanedPattern = cleanGrammarDistractorChunk(rawPattern, lp.code) || rawPattern;
       const primaryAns = isDirectFallback ? cleanedPattern : matched;
 
@@ -2807,14 +3376,75 @@
       };
     }
 
+    const FALLBACK_SINGLE_KANA_MCQ = [
+      'a（あ）','i（い）','u（う）','e（え）','o（お）',
+      'ka（か）','ki（き）','ku（く）','ke（け）','ko（こ）',
+      'sa（さ）','shi（し）','su（す）','se（せ）','so（そ）',
+      'ta（た）','chi（ち）','tsu（つ）','te（て）','to（と）',
+      'na（な）','ni（に）','nu（ぬ）','ne（ね）','no（の）',
+      'ha（は）','hi（ひ）','fu（ふ）','he（へ）','ho（ほ）',
+      'ma（ま）','mi（み）','mu（む）','me（め）','mo（も）'
+    ];
+    const FALLBACK_SINGLE_KANA_ROM = [
+      'a','i','u','e','o','ka','ki','ku','ke','ko','sa','shi','su','se','so',
+      'ta','chi','tsu','te','to','na','ni','nu','ne','no','ha','hi','fu','he','ho',
+      'ma','mi','mu','me','mo','ra','ri','ru','re','ro','wa','wo','n'
+    ];
+
+    function classifyKatakanaRow(item) {
+      const kata = String(item && item.kata || '').trim();
+      const rom = String(item && item.romaji || '').trim();
+      const hira = String(item && item.hira || '').trim();
+      if (/\bvs\.?\b|[\/／]/i.test(kata) || /\bvs\.?\b|[\/／]/i.test(rom) || /[\/／]/.test(hira)) {
+        return 'pair';
+      }
+      if (/^[\u30A0-\u30FF]{1,2}$/.test(kata) && /^[a-z]{1,4}$/i.test(rom) && /^[\u3040-\u309F]{1,2}$/.test(hira)) {
+        return 'char';
+      }
+      return 'word';
+    }
+
+    function classifyHangulRomaji(rom) {
+      const s = String(rom || '').trim();
+      if (!s) return 'other';
+      if (/[\/／]/.test(s) && s.length > 10) return 'list';
+      if (s.length <= 7 && !/\s{2,}/.test(s)) return 'short';
+      if (s.length <= 15 && !/[\/／]/.test(s)) return 'word';
+      return 'list';
+    }
+
+    function classifyEnSpecial(text) {
+      const s = String(text || '').trim();
+      if (!s) return 'other';
+      if (/\bvs\.?\b/i.test(s)) return 'vs';
+      if (/[\/／]/.test(s)) return 'slash';
+      if (s.length <= 14 && !/[.!?…]/.test(s)) return 'word';
+      return 'phrase';
+    }
+
     function makeSpecialMcq(k) {
       const lp = getLangProfile();
       if (lp.specialMode === 'katakana') {
+        const kType = classifyKatakanaRow(k);
         const ans = `${k.romaji}（${k.hira}）`;
-        const distractors = pickUniqueDistractors(ans, APP_DATA.katakana.filter(x => x.kata !== k.kata).map(x => `${x.romaji}（${x.hira}）`), 3);
+        const sameTypePool = (APP_DATA.katakana || [])
+          .filter(x => x.kata !== k.kata && classifyKatakanaRow(x) === kType)
+          .map(x => `${x.romaji}（${x.hira}）`);
+        if (kType === 'char' && sameTypePool.length < 3) {
+          sameTypePool.push(...FALLBACK_SINGLE_KANA_MCQ);
+        }
+        const fallbackPool = sameTypePool.length >= 3
+          ? sameTypePool
+          : [...sameTypePool, ...(APP_DATA.katakana || []).filter(x => x.kata !== k.kata).map(x => `${x.romaji}（${x.hira}）`)];
+        const distractors = pickUniqueDistractors(ans, fallbackPool, 3);
+        const promptText = kType === 'word'
+          ? `片假名外來語「${k.kata}」對應的讀音是？`
+          : (kType === 'pair'
+              ? `易混淆片假名「${k.kata}」對應的讀音是？`
+              : `片假名「${k.kata}」對應的羅馬拼音與平假名是？`);
         return {
           id: 'km_' + Math.random().toString(36).slice(2, 7), type: 'mcq', badge: '片假名辨識',
-          prompt: `片假名「${k.kata}」對應的羅馬拼音與平假名是？`, subPrompt: `行別：${k.row}`,
+          prompt: promptText, subPrompt: `行別：${k.row}`,
           audioText: k.kata, options: shuffle([ans, ...distractors]), answer: ans,
           explain: `記憶訣竅：${k.mnemonic}｜外來語：${k.loanword}`
         };
@@ -2875,9 +3505,12 @@
       }
       // English / generic phrase & pronunciation drill: Context-first so options are short expressions, never long leaking teacher notes
       const exParts = splitExampleParts(k.loanword);
+      const enSub = classifyEnSpecial(k.kata);
+      const sameEnPool = (APP_DATA.katakana || []).filter(x => x.kata && x.kata !== k.kata && classifyEnSpecial(x.kata) === enSub).map(x => x.kata);
+      const allEnPool = (APP_DATA.katakana || []).filter(x => x.kata && x.kata !== k.kata).map(x => x.kata);
       const otherKatas = pickUniqueDistractors(
         k.kata,
-        (APP_DATA.katakana || []).filter(x => x.kata && x.kata !== k.kata).map(x => x.kata),
+        sameEnPool.length >= 3 ? sameEnPool : [...sameEnPool, ...allEnPool],
         3
       );
       if (exParts.zh && otherKatas.length >= 3) {
@@ -2929,9 +3562,16 @@
         const jpWordOnly = (parts[0] || '').replace(/（.*?）|\(.*?\)/g, '').trim();
         const zhOnly = (parts[1] || '').replace(/（.*?）|\(.*?\)/g, '').trim();
         const cleanExample = jpWordOnly && zhOnly ? `${jpWordOnly}（${zhOnly}）` : (jpWordOnly || k.row);
+        const kType = classifyKatakanaRow(k);
+        const sentPrefix = kType === 'word'
+          ? `片假名外來語「 ${k.kata} 」的羅馬拼音或平假名是 ____`
+          : (kType === 'pair'
+              ? `易混淆片假名「 ${k.kata} 」的羅馬拼音或平假名是 ____`
+              : `片假名「 ${k.kata} 」的羅馬拼音或平假名是 ____`);
         return {
           id: 'kf_' + Math.random().toString(36).slice(2, 7), type: 'fill',
-          sentence: `片假名「 ${k.kata} 」的羅馬拼音或平假名是 ____`,
+          specialSubType: kType,
+          sentence: sentPrefix,
           zh: `範例單字：${cleanExample}`,
           hint: `所屬行別：${k.row}（作答後顯示完整標音與記憶訣竅）`,
           answers: [k.romaji, k.hira], displayAnswer: `${k.romaji}（${k.hira}）`,
@@ -3686,6 +4326,7 @@
     }
 
     function startQuiz(mode, title, config = {}) {
+      if (typeof stopCommuteAudioLoop === 'function') stopCommuteAudioLoop();
       const questions = buildLessonQuestions(mode, config);
       if (!questions.length) { showToast('目前題庫尚無符合條件的題目，請先同步試算表！', 'info'); return; }
       playSfx('tap');
@@ -3749,6 +4390,7 @@
     }
 
     function renderQuizQuestion() {
+      closeWordPeek();
       const lp = getLangProfile();
       const q = quiz.questions[quiz.index];
       document.getElementById('quiz-progress-bar').style.width = Math.round((quiz.index / quiz.questions.length) * 100) + '%';
@@ -3799,8 +4441,12 @@
               <div class="flex items-start justify-between gap-3">
                 <div>
                   <h2 class="text-lg sm:text-xl font-black text-gray-800 font-jp leading-snug">${esc(q.prompt)}</h2>
-                  ${(() => { const ri = getQuestionRomajiInfo(q); return (ri.text && (!state.hideReading || quiz.checked)) ? `<p id="quiz-prompt-romaji" class="text-xs sm:text-[13px] font-extrabold text-duo-blue tracking-wide mt-1.5 leading-relaxed">${renderRomajiHtml(ri.text)}</p>` : ''; })()}
-                  ${q.subPrompt ? `<p class="text-xs font-bold text-gray-500 mt-1.5">${esc(q.subPrompt)}</p>` : ''}
+                  ${(() => { const ri = getQuestionRomajiInfo(q); if (state.hideReading && !quiz.checked) return ''; if (ri.text) return `<p id="quiz-prompt-romaji" class="text-xs sm:text-[13px] font-extrabold text-duo-blue tracking-wide mt-1.5 leading-relaxed">${renderRomajiHtml(ri.text)}</p>`; if (ri.pending) return `<p id="quiz-prompt-romaji" class="text-[11px] font-bold text-gray-400 tracking-wide mt-1.5">讀音轉換中…</p>`; return ''; })()}
+                  ${(() => {
+                    if (!q.subPrompt) return '';
+                    const subRes = renderInteractiveTargetText(q.subPrompt, q);
+                    return `<p class="text-xs sm:text-[13px] font-bold text-gray-600 mt-2 leading-relaxed font-jp">${subRes.html}</p>${subRes.count > 0 ? '<p class="text-[11px] font-bold text-gray-400 mt-1.5">💡 點擊虛線詞彙可查看中文意思</p>' : ''}`;
+                  })()}
                 </div>
                 ${q.audioText ? `<button onclick="speakTarget('${escJsAttr(q.audioText)}', 1.0)" class="btn-3d shrink-0 w-11 h-11 rounded-2xl bg-duo-blue border-b-4 border-duo-blueDark text-white flex items-center justify-center hover:brightness-105"><i data-lucide="volume-2" class="w-5 h-5"></i></button>` : ''}
               </div>
@@ -3875,7 +4521,10 @@
                 <span>${quiz.showTranscript || quiz.checked ? '隱藏原文' : `聽不清楚？偷看${lp.name}原文`}</span>
               </button>
             </div>
-            ${(quiz.showTranscript || quiz.checked) ? `<div class="mt-2.5 bg-duo-surface border-2 border-duo-border rounded-2xl p-3 text-center"><p class="font-jp font-black text-base text-gray-800">${esc(q.audioText)}</p><p class="text-xs font-bold text-gray-500 mt-0.5">${esc(q.kanaText)} ${q.romaji ? '｜' + esc(q.romaji) : ''}</p></div>` : ''}
+            ${(quiz.showTranscript || quiz.checked) ? (() => {
+              const trRes = renderInteractiveTargetText(q.audioText, q);
+              return `<div class="mt-2.5 bg-duo-surface border-2 border-duo-border rounded-2xl p-3 text-center"><p class="font-jp font-black text-base text-gray-800 leading-relaxed">${trRes.html}</p><p class="text-xs font-bold text-gray-500 mt-0.5">${esc(q.kanaText)} ${q.romaji ? '｜' + esc(q.romaji) : ''}</p>${trRes.count > 0 ? '<p class="text-[11px] font-bold text-gray-400 mt-1">💡 點擊虛線詞彙可查看中文意思</p>' : ''}</div>`;
+            })() : ''}
           </div>
           <div class="grid grid-cols-1 gap-3">
             ${q.options.map((opt, idx) => {
@@ -3949,10 +4598,27 @@
             ${wordBank.length >= 2 ? `<button type="button" onclick="toggleFillInputMode()" class="px-2.5 py-1 rounded-xl border-2 border-duo-border bg-white text-[11px] font-black text-gray-600 hover:border-duo-blue shrink-0">${useChips ? '⌨️ 改用手打' : '👆 改用選字'}</button>` : ''}
           </div>
           <div class="bg-duo-surface border-2 border-duo-border rounded-3xl p-5 mb-5">
-            <p class="text-xl sm:text-2xl font-black font-jp text-gray-900 leading-relaxed">${esc(q.sentence).replace('____', blankDisplay)}</p>
-            ${(() => { const ri = getQuestionRomajiInfo(q); return (ri.text && (!state.hideReading || quiz.checked)) ? `<p id="quiz-prompt-romaji" class="text-xs sm:text-sm font-extrabold text-duo-blue tracking-wide mt-2 leading-relaxed">${renderRomajiHtml(ri.text)}</p>` : ''; })()}
-            <p class="text-sm font-bold text-gray-600 mt-3 leading-relaxed">${renderFillZhHtml(q.zh, q.zhTarget)}</p>
-            <details class="mt-2"><summary class="text-xs font-extrabold text-duo-blue cursor-pointer select-none">💡 需要提示？（點此展開）</summary><p class="text-xs font-bold text-gray-600 mt-1 pl-4">${esc(q.hint)}</p></details>
+            ${(() => {
+              const sentRes = renderInteractiveTargetText(q.sentence, q, { blankDisplay });
+              const ri = getQuestionRomajiInfo(q);
+              const romHtml = (state.hideReading && !quiz.checked)
+                ? ''
+                : (ri.text
+                    ? `<p id="quiz-prompt-romaji" class="text-xs sm:text-sm font-extrabold text-duo-blue tracking-wide mt-2 leading-relaxed">${renderRomajiHtml(ri.text)}</p>`
+                    : (ri.pending ? `<p id="quiz-prompt-romaji" class="text-[11px] font-bold text-gray-400 tracking-wide mt-2">讀音轉換中…</p>` : ''));
+              const hintLine = sentRes.count > 0 ? '<p class="text-[11px] font-bold text-gray-400 mt-1.5">💡 點擊虛線詞彙可查看中文意思</p>' : '';
+              const zhFullHtml = renderFillZhHtml(q.zh, q.zhTarget);
+              let zhSection = '';
+              if (sentRes.count > 0 && !quiz.checked) {
+                const targetPill = (!useChips && q.zhTarget)
+                  ? `<p class="mt-2.5"><span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-amber-100 text-amber-900 text-xs font-black border border-amber-300">🎯 填空對應：${esc(String(q.zhTarget).split(/[、／/,，；;]+/)[0].trim())}</span></p>`
+                  : '';
+                zhSection = `${targetPill}<details class="mt-2.5"><summary class="text-xs font-extrabold text-duo-blue cursor-pointer select-none">💡 看整句中文翻譯與提示（點此展開）</summary><div class="mt-1.5 pl-4 space-y-1"><p class="text-xs sm:text-sm font-bold text-gray-700 leading-relaxed">${zhFullHtml}</p>${q.hint ? `<p class="text-xs font-bold text-gray-500">${esc(q.hint)}</p>` : ''}</div></details>`;
+              } else {
+                zhSection = `<p class="text-sm font-bold text-gray-600 mt-3 leading-relaxed">${zhFullHtml}</p><details class="mt-2"><summary class="text-xs font-extrabold text-duo-blue cursor-pointer select-none">💡 需要提示？（點此展開）</summary><p class="text-xs font-bold text-gray-600 mt-1 pl-4">${esc(q.hint)}</p></details>`;
+              }
+              return `<p class="text-xl sm:text-2xl font-black font-jp text-gray-900 leading-relaxed">${sentRes.html}</p>${romHtml}${hintLine}${zhSection}`;
+            })()}
           </div>
           ${useChips ? `
             <div class="grid grid-cols-2 gap-3">
@@ -4072,7 +4738,29 @@
       const lp = getLangProfile();
       let pool = [];
       if (String(q.id || '').startsWith('kf_')) {
-        pool = (APP_DATA.katakana || []).map(k => (lp.specialMode === 'katakana' || lp.specialMode === 'hangul') ? (k.romaji || k.hira) : k.kata);
+        if (lp.specialMode === 'katakana' && q.specialSubType) {
+          const sameType = (APP_DATA.katakana || []).filter(k => classifyKatakanaRow(k) === q.specialSubType).map(k => k.romaji || k.hira);
+          if (q.specialSubType === 'char' && sameType.length < 4) sameType.push(...FALLBACK_SINGLE_KANA_ROM);
+          pool = sameType.length >= 2 ? sameType : (APP_DATA.katakana || []).map(k => k.romaji || k.hira);
+        } else if (lp.specialMode === 'hangul') {
+          const ansSub = classifyHangulRomaji(ans);
+          const allKo = (APP_DATA.katakana || []).map(k => String(k.romaji || k.hira || '').trim()).filter(Boolean);
+          const sameKo = allKo.filter(r => classifyHangulRomaji(r) === ansSub);
+          pool = sameKo.length >= 3 ? sameKo : [...sameKo, ...allKo.filter(r => r.length <= Math.max(15, ans.length * 2))];
+        } else {
+          const ansSub = classifyEnSpecial(ans);
+          const rawItems = (APP_DATA.katakana || []).flatMap(k => {
+            const rawK = String(k.kata || '').trim();
+            if (!rawK) return [];
+            // If answer is a single word/phrase, also split slash-grouped entries so distractors match cleanly
+            if (ansSub === 'word' || ansSub === 'phrase') {
+              return rawK.split(/[\/／]/).map(s => s.trim()).filter(Boolean);
+            }
+            return [rawK];
+          });
+          const sameEn = rawItems.filter(item => classifyEnSpecial(item) === ansSub);
+          pool = sameEn.length >= 3 ? sameEn : [...sameEn, ...rawItems];
+        }
       } else if (String(q.id || '').startsWith('nwf_')) {
         const kwTerms = [];
         (APP_DATA.news || []).forEach(n => parseNewsKeywordPairs(n).forEach(p => { if (p.term) kwTerms.push(p.term); }));
@@ -5291,6 +5979,7 @@
     }
 
     function closeQuizOverlay() {
+      closeWordPeek();
       stopTimeAttackTimer();
       lastAnimatedQKey = null; lastFooterAnimKey = null; lastAnimatedCombo = 0;
       if (activeRecognition) { try { activeRecognition.abort(); } catch (e) {} }
@@ -5858,7 +6547,7 @@
       const lp = getLangProfile();
       const items = APP_DATA.weakPoints.map(w => ({ ...w, liveScore: getSrsScore(w) }));
       const counts = {
-        all: items.length,
+        all: items.filter(x => x.liveScore < 10).length,
         red: items.filter(x => x.liveScore <= 3).length,
         yellow: items.filter(x => x.liveScore >= 4 && x.liveScore <= 6).length,
         green: items.filter(x => x.liveScore >= 7 && x.liveScore <= 9).length,
@@ -5866,7 +6555,11 @@
       };
       const dynamicCats = Array.from(new Set(items.map(x => x.category).filter(Boolean)));
       const categories = ['all', ...Array.from(new Set([...lp.categories.filter(c => c !== 'all'), ...dynamicCats]))];
-      const filtered = items.filter(x => (radarFilter === 'all' || getSrsTier(x.liveScore).key === radarFilter) && (radarCat === 'all' || x.category === radarCat));
+      const filtered = items.filter(x => {
+        const tierOk = radarFilter === 'all' ? x.liveScore < 10 : getSrsTier(x.liveScore).key === radarFilter;
+        const catOk = radarCat === 'all' || x.category === radarCat;
+        return tierOk && catOk;
+      });
 
       document.getElementById('main-content').innerHTML = `
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
@@ -5878,11 +6571,11 @@
         </div>
         <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 mb-4">
           ${[
-            { k: 'all', label: '全部弱項', num: counts.all, cls: 'text-gray-700' },
+            { k: 'all', label: '進行中弱項', num: counts.all, cls: 'text-gray-700' },
             { k: 'red', label: '🔴 紅燈 (0–3)', num: counts.red, cls: 'text-duo-red' },
             { k: 'yellow', label: '🟡 黃燈 (4–6)', num: counts.yellow, cls: 'text-amber-600' },
             { k: 'green', label: '🟢 綠燈 (7–9)', num: counts.green, cls: 'text-duo-green' },
-            { k: 'mastered', label: '👑 畢業 (10)', num: counts.mastered, cls: 'text-duo-purpleDark' }
+            { k: 'mastered', label: '👑 畢業', num: counts.mastered, cls: 'text-duo-purpleDark' }
           ].map(f => `<button onclick="radarFilter='${f.k}'; renderRadarView();" class="p-3 rounded-2xl border-2 text-left transition ${radarFilter === f.k ? 'bg-white border-duo-blue shadow-xs' : 'bg-white/60 border-duo-border hover:bg-white'}"><p class="text-xs font-extrabold text-gray-500">${f.label}</p><p class="text-2xl font-black mt-0.5 ${f.cls}">${f.num}</p></button>`).join('')}
         </div>
         <div class="flex flex-wrap gap-2 mb-6">
